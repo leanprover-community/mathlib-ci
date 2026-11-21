@@ -1,8 +1,8 @@
 name: Test apidiff
 
 # Runs the unit-test suite for the API dump's analysis, `scripts/pr_summary/apidiff`, on every
-# push / PR that touches it, its tests, or the dumper: a test checks that the fields the Lean
-# side writes, read from the recorded test dump, are the ones the Python side reads.
+# push / PR that touches it, its tests, or either dumper: tests check that both dumpers write
+# the schema, keys and fields of the recorded test dump, and that the Python side reads them.
 
 on:
   push:
@@ -12,6 +12,7 @@ on:
       - scripts/pr_summary/apidump/**
       - scripts/pr_summary/apidumpMathlib.lean
       - scripts/pr_summary/dump.sh
+      - scripts/pr_summary/dumpReasonableDecls.lean
       - tests/apidiff/**
       - .github/workflows/test_apidiff.yml
       - pytest.ini
@@ -21,6 +22,7 @@ on:
       - scripts/pr_summary/apidump/**
       - scripts/pr_summary/apidumpMathlib.lean
       - scripts/pr_summary/dump.sh
+      - scripts/pr_summary/dumpReasonableDecls.lean
       - tests/apidiff/**
       - .github/workflows/test_apidiff.yml
       - pytest.ini

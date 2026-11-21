@@ -41,12 +41,19 @@ Layout:
   `#### Declarations diff` section of the PR summary comment. With `--with-heading` it also
   emits the `#### Declarations diff (Lean)` heading and `<details>` wrap, for splicing into
   the comment. A directory's names come from `api.jsonl`, or from `decls.txt` in artifacts
-  written before the API dump; `--api-status` reports which fields two API dumps share.
+  written before the API dump; `--api-status` reports which fields two API dumps share. It is
+  a wrapper over `apidiff`: it reads both sides with its reader, compares them with its
+  engine, and renders the section from the delta's names (`apidiff/render/namesdiff.py`).
+- `apidiff/` compares two API dumps, standard library only. `core/reader.py` reads a dump
+  directory, treating it as untrusted, and decides which fields two dumps share: those both
+  headers list at the same version. `core/engine.py` runs the features (`features/`, named in
+  `profiles/mathlib.toml`) in phases and makes the delta, the structured list of what
+  changed, from which `render/` writes text. `python3 -m apidiff compare BASE HEAD`, run from
+  `pr_summary/`, prints the delta as JSON. Only names are compared so far. Tested by
+  `tests/apidiff/`.
 - `crossrefsDiff.py` takes two `crossrefs.json` exports (`mathlib4/scripts/export_crossrefs.lean`)
   and emits a Markdown table of the cross-references the PR adds, each linked to its entry
   in the external database.
-- `apiDump.py` reads `api.jsonl` for `declsDiff.py`. It treats the dump as untrusted, and
-  decides which fields two dumps share: those both headers list at the same version.
 - `updateDeclsDiffSection.py` PATCHes the `#### Declarations diff (Lean)` block of a PR's
   `### PR summary` comment with the Lean-aware diff, by replacing the region between the
   `<!-- DECLS_DIFF_LEAN_BEGIN/END -->` markers (the regex block is left untouched). Invoked

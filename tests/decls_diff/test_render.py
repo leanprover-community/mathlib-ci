@@ -1,10 +1,10 @@
-"""Tests for declsDiff.render_override / sanitize."""
+"""Tests for apidiff.render.namesdiff.render_override / sanitize."""
 
 from __future__ import annotations
 
 import pytest
 
-from declsDiff import (
+from apidiff.render.namesdiff import (
     DETAILS_LINE_THRESHOLD,
     MAX_RENDERED_LINES,
     render_override,

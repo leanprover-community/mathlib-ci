@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from declsDiff import render_override
+from apidiff.render.namesdiff import render_override
 from updateDeclsDiffSection import (
     LEAN_BEGIN,
     LEAN_END,

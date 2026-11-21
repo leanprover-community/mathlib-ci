@@ -1,4 +1,4 @@
-"""Tests for declsDiff.compute_diff / read_decls."""
+"""Tests for compute_diff (apidiff.render.namesdiff) / read_decls (apidiff.core.reader)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from declsDiff import compute_diff, read_decls
+from apidiff.core.reader import read_decls
+from apidiff.render.namesdiff import compute_diff
 
 
 class TestComputeDiff:
