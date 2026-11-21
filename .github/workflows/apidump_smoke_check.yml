@@ -1,0 +1,209 @@
+name: API dump smoke check
+
+# Runs `dump.sh` in a checkout of mathlib4 master, on the test dump's root, weekly and on every
+# push or PR that touches the dump. mathlib4 pins this repository by commit, so a change here
+# cannot break Mathlib until the pin moves; but a toolchain bump on Mathlib's side can break the
+# pinned dump. This fails when:
+#
+# * the core or the Mathlib script does not compile, or fails;
+# * `api.jsonl`'s header lists other fields, or other versions, than the recorded test dump's,
+#   `tests/decls_diff/data/order-bounds-basic/api.jsonl`;
+# * `dump.sh` and `dumpReasonableDecls.lean --out-dir` do not write the same files, as the same
+#   bytes. That check goes with `dumpReasonableDecls.lean`, once mathlib4 calls `dump.sh`.
+#
+# A failure of the weekly run or of a push to master is posted to Zulip, in
+# #nightly-testing-mathlib > "API dump smoke check failure", with what failed and the output
+# that says why. A failure on a PR or a manual run only shows in the run.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - scripts/pr_summary/apidump/**
+      - scripts/pr_summary/apidumpMathlib.lean
+      - scripts/pr_summary/dump.sh
+      - scripts/pr_summary/dumpReasonableDecls.lean
+      - tests/decls_diff/data/**
+      - .github/workflows/apidump_smoke_check.yml
+  pull_request:
+    paths:
+      - scripts/pr_summary/apidump/**
+      - scripts/pr_summary/apidumpMathlib.lean
+      - scripts/pr_summary/dump.sh
+      - scripts/pr_summary/dumpReasonableDecls.lean
+      - tests/decls_diff/data/**
+      - .github/workflows/apidump_smoke_check.yml
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The test dump's root.
+  ROOTS: Mathlib.Order.Bounds.Basic
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout mathlib-ci
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ci
+
+      - name: Checkout mathlib4 master
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: leanprover-community/mathlib4
+          ref: master
+          path: mathlib4
+
+      - name: Configure Lean
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+          lake-package-directory: mathlib4
+
+      - name: Fetch the oleans the dump needs
+        id: fetch
+        working-directory: mathlib4
+        run: |
+          # The roots, and what the Mathlib script imports beyond Lean and the core's package,
+          # read from its `import` lines so that this stays in step as features add to them.
+          read -ra roots <<< "${ROOTS}"
+          mapfile -t imports < <(sed -n 's/^import \([A-Za-z0-9_.]*\).*/\1/p' \
+            ../ci/scripts/pr_summary/apidumpMathlib.lean | grep -vE '^(Lean|ApiDump)(\.|$)')
+          files=()
+          for m in "${roots[@]}" "${imports[@]}"; do
+            case "${m}" in Mathlib.*) files+=("${m//.//}.lean") ;; esac
+          done
+          lake exe cache get "${files[@]}"
+          lake build "${roots[@]}" "${imports[@]}"
+
+      - name: Dump the roots, with dump.sh and with dumpReasonableDecls.lean
+        id: dump
+        working-directory: mathlib4
+        run: |
+          set -o pipefail
+          read -ra roots <<< "${ROOTS}"
+          status=0
+          {
+            ../ci/scripts/pr_summary/dump.sh ../dump "${roots[@]}" &&
+            lake env lean --run ../ci/scripts/pr_summary/dumpReasonableDecls.lean \
+              --out-dir ../dump-old "${roots[@]}"
+          } 2>../dump.stderr | tee ../dump.stdout || status=$?
+          cat ../dump.stderr >&2
+          exit "${status}"
+
+      - name: Check the header against the test dump's, and the two dumpers against each other
+        id: check
+        run: |
+          python3 - <<'EOF'
+          import json
+          import sys
+          from pathlib import Path
+
+          recorded = Path("ci/tests/decls_diff/data/order-bounds-basic/api.jsonl")
+          dump, old = Path("dump"), Path("dump-old")
+
+          def header(path):
+              with path.open() as f:
+                  return json.loads(f.readline())["fields"]
+
+          def show(fields):
+              return ", ".join(f"{k} {v}" for k, v in sorted(fields.items())) or "nothing"
+
+          problems = []
+          got, want = header(dump / "api.jsonl"), header(recorded)
+          if got != want:
+              problems.append(f"api.jsonl's header lists {show(got)}; "
+                              f"the test dump's lists {show(want)}")
+          new_files = sorted(p.name for p in dump.iterdir())
+          old_files = sorted(p.name for p in old.iterdir())
+          if new_files != old_files:
+              problems.append(f"dump.sh wrote {', '.join(new_files)}; "
+                              f"dumpReasonableDecls.lean wrote {', '.join(old_files)}")
+          for name in sorted(set(new_files) & set(old_files)):
+              if (dump / name).read_bytes() != (old / name).read_bytes():
+                  problems.append(f"{name} differs between dump.sh and dumpReasonableDecls.lean")
+
+          Path("check.errors").write_text("".join(f"{p}\n" for p in problems))
+          for p in problems:
+              print(f"::error::{p}")
+          sys.exit(1 if problems else 0)
+          EOF
+
+      - name: Write the Zulip report
+        id: report
+        if: >-
+          failure() && github.repository == 'leanprover-community/mathlib-ci'
+          && (github.event_name == 'schedule' || github.event_name == 'push')
+        env:
+          FETCH: ${{ steps.fetch.outcome }}
+          DUMP: ${{ steps.dump.outcome }}
+          CHECK: ${{ steps.check.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # The earliest of the steps above that failed; the ones after it were skipped.
+          # shellcheck disable=SC2016 # The backticks are literal Markdown.
+          if [ "${DUMP}" = failure ]; then
+            what="\`dump.sh\` or \`dumpReasonableDecls.lean\` failed on ${ROOTS// /, }"
+            cat dump.stdout dump.stderr > details 2>/dev/null || true
+          elif [ "${CHECK}" = failure ]; then
+            what="the header is not the test dump's, or the two dumpers wrote different files"
+            cp check.errors details 2>/dev/null || true
+          elif [ "${FETCH}" = failure ]; then
+            what='fetching or building the oleans the dump needs failed'
+          else
+            what='a setup step failed'
+          fi
+          mathlib=$(git -C mathlib4 rev-parse HEAD 2>/dev/null) || mathlib=
+          if [ -n "${mathlib}" ]; then
+            against="mathlib4 [\`${mathlib:0:10}\`](${GITHUB_SERVER_URL}/leanprover-community/mathlib4/commit/${mathlib})"
+          else
+            against='mathlib4 master'
+          fi
+          ci="mathlib-ci [\`${GITHUB_SHA:0:10}\`](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA})"
+
+          # Zulip takes at most 10000 bytes; the output is cut at a line before 7000.
+          limit=7000
+          {
+            echo "❌ The API dump smoke check [failed](${RUN_URL}) on ${against} with ${ci}: ${what}."
+            if [ -s details ]; then
+              echo
+              echo '```spoiler Output'
+              echo '~~~text'
+              if [ "$(wc -c < details)" -gt "${limit}" ]; then
+                printf '%s\n' "$(head -c "${limit}" details | sed '$d')"
+                echo '… (cut: the full output is in the run log)'
+              else
+                printf '%s\n' "$(cat details)"
+              fi
+              echo '~~~'
+              echo '```'
+            fi
+          } > report.md
+          cat report.md
+
+          delimiter=$(cat /proc/sys/kernel/random/uuid)
+          {
+            echo "message<<${delimiter}"
+            cat report.md
+            echo "${delimiter}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Post the report on Zulip
+        if: failure() && steps.report.outcome == 'success'
+        uses: zulip/github-actions-zulip/send-message@f675f2b4eb2a95fae974215476dcb7ad8dfeff6b # v2.0.2
+        with:
+          api-key: ${{ secrets.ZULIP_MATHLIB_CI_BOT_API_KEY }}
+          email: 'github-mathlib-ci-bot@leanprover.zulipchat.com'
+          organization-url: 'https://leanprover.zulipchat.com'
+          to: 'nightly-testing-mathlib'
+          type: 'stream'
+          topic: 'API dump smoke check failure'
+          content: ${{ steps.report.outputs.message }}

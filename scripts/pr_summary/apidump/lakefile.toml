@@ -1,0 +1,10 @@
+name = "apidump"
+defaultTargets = ["ApiDump", "apidump"]
+
+# The library's oleans are what `../apidumpMathlib.lean` imports; the executable is the core.
+[[lean_lib]]
+name = "ApiDump"
+
+[[lean_exe]]
+name = "apidump"
+root = "Main"

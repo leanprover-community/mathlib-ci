@@ -10,6 +10,8 @@ import ImportGraph.Graph.TransitiveClosure
 /-!
 # Dump "reasonable" declarations, transitive-import counts and the API
 
+`dump.sh` writes the `--out-dir` files as the same bytes; this file goes once mathlib4 calls it.
+
 ## Outputs
 
 * `--out FILE`: writes one "reasonable" declaration name per line,

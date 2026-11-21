@@ -29,7 +29,13 @@ Layout:
   two into `DIR` under their standard names; the API dump lists the same names as `--out`,
   which is kept for local use. Every output is produced from a single Lean env load.
   Invoked post-build by `mathlib4`'s `build_template.yml` to populate the `import-graph`
-  artifact.
+  artifact. It goes once `build_template.yml` calls `dump.sh` instead.
+- `dump.sh OUT_DIR ROOT…` writes the same `api.jsonl` and `imports.json` as
+  `dumpReasonableDecls.lean --out-dir`, as the same bytes, from two processes run at once:
+  `apidump/`, a Lake package needing only Lean, compiled, writes `api.jsonl`, one feature's
+  fields per module (`ApiDump/Names.lean`); and `apidumpMathlib.lean`, under `lean --run`,
+  writes `imports.json`. The file format is documented in `apidump/ApiDump/Core.lean`.
+  `.github/workflows/apidump_smoke_check.yml` runs it weekly on mathlib4 master.
 - `declsDiff.py` takes two pre-computed dumps (dump directories, or bare `decls.txt` files)
   and emits the `+NAME` / `-NAME` set-difference plus a Markdown body for the
   `#### Declarations diff` section of the PR summary comment. With `--with-heading` it also
