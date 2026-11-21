@@ -1,0 +1,40 @@
+name: Test apidiff
+
+# Runs the unit-test suite for the API dump's analysis, `scripts/pr_summary/apidiff`, on every
+# push / PR that touches it, its tests, or the dumper: a test checks that the fields the Lean
+# side writes, read from the recorded test dump, are the ones the Python side reads.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - scripts/pr_summary/apidiff/**
+      - scripts/pr_summary/apidump/**
+      - scripts/pr_summary/apidumpMathlib.lean
+      - scripts/pr_summary/dump.sh
+      - tests/apidiff/**
+      - .github/workflows/test_apidiff.yml
+      - pytest.ini
+  pull_request:
+    paths:
+      - scripts/pr_summary/apidiff/**
+      - scripts/pr_summary/apidump/**
+      - scripts/pr_summary/apidumpMathlib.lean
+      - scripts/pr_summary/dump.sh
+      - tests/apidiff/**
+      - .github/workflows/test_apidiff.yml
+      - pytest.ini
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.x'
+      - run: python3 -m pip install --upgrade pip pytest
+      - run: python3 -m pytest tests/apidiff -v

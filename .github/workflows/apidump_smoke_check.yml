@@ -7,9 +7,10 @@ name: API dump smoke check
 #
 # * the core or the Mathlib script does not compile, or fails;
 # * `api.jsonl`'s header lists other fields, or other versions, than the recorded test dump's,
-#   `tests/decls_diff/data/order-bounds-basic/api.jsonl`;
+#   `tests/apidiff/data/order-bounds-basic/api.jsonl`;
 # * `dump.sh` and `dumpReasonableDecls.lean --out-dir` do not write the same files, as the same
-#   bytes. That check goes with `dumpReasonableDecls.lean`, once mathlib4 calls `dump.sh`.
+#   bytes. That check goes with `dumpReasonableDecls.lean`, once mathlib4 calls `dump.sh`;
+# * the reader, `apidiff/core/reader.py`, cannot use the dump, or leaves one of its files out.
 #
 # A failure of the weekly run or of a push to master is posted to Zulip, in
 # #nightly-testing-mathlib > "API dump smoke check failure", with what failed and the output
@@ -23,7 +24,8 @@ on:
       - scripts/pr_summary/apidumpMathlib.lean
       - scripts/pr_summary/dump.sh
       - scripts/pr_summary/dumpReasonableDecls.lean
-      - tests/decls_diff/data/**
+      - scripts/pr_summary/apidiff/core/**
+      - tests/apidiff/data/**
       - .github/workflows/apidump_smoke_check.yml
   pull_request:
     paths:
@@ -31,7 +33,8 @@ on:
       - scripts/pr_summary/apidumpMathlib.lean
       - scripts/pr_summary/dump.sh
       - scripts/pr_summary/dumpReasonableDecls.lean
-      - tests/decls_diff/data/**
+      - scripts/pr_summary/apidiff/core/**
+      - tests/apidiff/data/**
       - .github/workflows/apidump_smoke_check.yml
   schedule:
     - cron: '17 6 * * 1'
@@ -99,7 +102,7 @@ jobs:
           cat ../dump.stderr >&2
           exit "${status}"
 
-      - name: Check the header against the test dump's, and the two dumpers against each other
+      - name: Check the header against the test dump's and the two dumpers, and read the dump
         id: check
         run: |
           python3 - <<'EOF'
@@ -107,7 +110,10 @@ jobs:
           import sys
           from pathlib import Path
 
-          recorded = Path("ci/tests/decls_diff/data/order-bounds-basic/api.jsonl")
+          sys.path.insert(0, "ci/scripts/pr_summary")
+          from apidiff.core.reader import DumpError, read_dump
+
+          recorded = Path("ci/tests/apidiff/data/order-bounds-basic/api.jsonl")
           dump, old = Path("dump"), Path("dump-old")
 
           def header(path):
@@ -130,6 +136,13 @@ jobs:
           for name in sorted(set(new_files) & set(old_files)):
               if (dump / name).read_bytes() != (old / name).read_bytes():
                   problems.append(f"{name} differs between dump.sh and dumpReasonableDecls.lean")
+          try:
+              d = read_dump(dump)
+              problems += [f"the reader left out {name}: {why}" for name, why in d.dropped]
+              print(f"{len(d.decls)} declarations and {len(d.modules)} modules, "
+                    f"fields {show(d.fields)}")
+          except DumpError as e:
+              problems.append(f"the reader cannot use the dump: {e}")
 
           Path("check.errors").write_text("".join(f"{p}\n" for p in problems))
           for p in problems:
@@ -154,7 +167,7 @@ jobs:
             what="\`dump.sh\` or \`dumpReasonableDecls.lean\` failed on ${ROOTS// /, }"
             cat dump.stdout dump.stderr > details 2>/dev/null || true
           elif [ "${CHECK}" = failure ]; then
-            what="the header is not the test dump's, or the two dumpers wrote different files"
+            what="the header is not the test dump's, the two dumpers wrote different files, or the reader cannot use the dump"
             cp check.errors details 2>/dev/null || true
           elif [ "${FETCH}" = failure ]; then
             what='fetching or building the oleans the dump needs failed'

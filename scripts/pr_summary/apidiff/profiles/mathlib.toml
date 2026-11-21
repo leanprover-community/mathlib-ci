@@ -1,0 +1,7 @@
+# Mathlib's profile: `core/policy.py`.
+
+roots = ["Mathlib"]
+
+# The features, in the order their steps run within a phase or slot. `names` comes first:
+# every other feature builds on it.
+features = ["names"]

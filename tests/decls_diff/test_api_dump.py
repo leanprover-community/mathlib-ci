@@ -16,7 +16,7 @@ _DUMPER = _REPO / "scripts" / "pr_summary" / "dumpReasonableDecls.lean"
 
 # `api.jsonl` from `dumpReasonableDecls.lean --out-dir` on `Mathlib.Order.Bounds.Basic`, at
 # mathlib4 `079459b1486` (v4.36.0-rc2). Re-record it when the dumper's fields change.
-_REAL = Path(__file__).resolve().parent / "data" / "order-bounds-basic"
+_REAL = Path(__file__).resolve().parents[1] / "apidiff" / "data" / "order-bounds-basic"
 
 # A schema-1 header. Keep it at schema 1 when `SCHEMA` goes up: `master` artifacts written
 # at schema 1 are still compared for 90 days after the bump.
@@ -49,7 +49,7 @@ class TestRealDump:
         assert fields
         lean_fields = {k: int(v) for k, v in re.findall(r'\("(\w+)", (\d+)\)', fields.group(1))}
         assert lean_fields == read_api(_REAL / "api.jsonl").fields, \
-            "re-record tests/decls_diff/data/order-bounds-basic with the current dumper"
+            "re-record tests/apidiff/data/order-bounds-basic with the current dumper"
         for name in (apiDump.IMPORTS_FILE, apiDump.API_FILE):
             assert f'd / "{name}"' in src
 
