@@ -1,0 +1,211 @@
+name: PR 0 timing (not for merging)
+
+# Timing only, on the branch `ci-dev/api-refactor-timing`: PR 0 of the prototype's
+# ARCHITECTURE.md (`api-fingerprint/refactor`) on all of `Mathlib`, on hosted runners, against
+# mathlib-ci master (`MASTER`), whose live code it replaces.
+#
+# * The dump. `dump.sh`, building the core from nothing as every CI run will, against master's
+#   `dumpReasonableDecls.lean --out-dir`, in two rounds, the order swapped in the second. Then
+#   the two directories must hold the same files, as the same bytes.
+# * The comparison. master's `declsDiff.py` and PR 0's, with the flags the `decls-diff` action
+#   passes, three times each, on mathlib4 at `MATHLIB` against itself, against `NEAR` commits
+#   back and against `FAR` commits back. Then the two must write the same files, the same
+#   output and the same exit code.
+#
+# Each process is timed with `time -v`. While a dump runs, `free`'s "used" is sampled too: the
+# core and the Mathlib script run at once, and `time -v` reports only the larger of the two.
+
+on:
+  push:
+    branches: ['ci-dev/api-refactor-timing']
+
+permissions:
+  contents: read
+
+env:
+  MATHLIB: aad247f928b1eb7c58478742119fdd15a37f0ffd # mathlib4 master when this was pushed
+  MASTER: b712eb80b9da9eebe2397203f842edfdecf72260 # mathlib-ci master, PR 0's base
+  NEAR: 10 # commits back, for a delta the size of a PR's
+  FAR: 150 # commits back, for a large one
+
+jobs:
+  timing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3]
+    steps:
+      - name: Checkout mathlib-ci (this branch)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ci
+
+      - name: Checkout mathlib-ci master
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.MASTER }}
+          path: ci-master
+
+      - name: Checkout mathlib4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: leanprover-community/mathlib4
+          ref: ${{ env.MATHLIB }}
+          path: mathlib4
+          fetch-depth: 160
+
+      - name: Configure Lean
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+          lake-package-directory: mathlib4
+
+      - name: The machine
+        run: |
+          nproc
+          lscpu | grep -E 'Model name|^CPU\(s\)|Thread|MHz' || true
+          free -m
+          python3 --version
+
+      - name: Fetch Mathlib's oleans
+        working-directory: mathlib4
+        run: |
+          git log -1 --format='mathlib4 %H %cI'
+          cat lean-toolchain
+          lake exe cache get
+          lake build ImportGraph.Imports.ImportGraph ImportGraph.Graph.TransitiveClosure
+
+      - name: Build the core, from nothing and then when built
+        working-directory: mathlib4
+        run: |
+          time lake --dir ../ci/scripts/pr_summary/apidump build
+          time lake --dir ../ci/scripts/pr_summary/apidump build
+
+      - name: Dump, two rounds
+        working-directory: mathlib4
+        run: |
+          pkg=../ci/scripts/pr_summary/apidump
+          old=(lake env lean --run ../ci-master/scripts/pr_summary/dumpReasonableDecls.lean
+            --out-dir ../old Mathlib)
+          new=(../ci/scripts/pr_summary/dump.sh ../new Mathlib)
+          used() { free -m | awk '/^Mem:/ {print $3}'; }
+          timed() {
+            local name=$1 base peak now pid
+            shift
+            base=$(used)
+            peak=$base
+            /usr/bin/time -v -o "../time-$name.txt" "$@" &
+            pid=$!
+            while kill -0 "$pid" 2>/dev/null; do
+              now=$(used)
+              if [ "$now" -gt "$peak" ]; then peak=$now; fi
+              sleep 0.2
+            done
+            wait "$pid"
+            echo "$((peak - base))" > "../used-$name.txt"
+            echo "$name: $(grep -E 'Elapsed|Maximum resident' "../time-$name.txt" | tr -s ' \t\n' ' ')" \
+              "memory in use rose by $((peak - base)) MB at most"
+          }
+          for r in 1 2; do
+            echo "== round $r"
+            rm -rf ../old ../new "$pkg/.lake"
+            if [ "$r" = 1 ]; then
+              timed "dump-master-$r" "${old[@]}"
+              timed "dump-pr0-$r" "${new[@]}"
+            else
+              timed "dump-pr0-$r" "${new[@]}"
+              timed "dump-master-$r" "${old[@]}"
+            fi
+          done
+          echo "== the same files, as the same bytes"
+          ls -l ../old ../new
+          diff <(ls ../old) <(ls ../new)
+          for f in ../old/*; do cmp "$f" "../new/${f##*/}"; done
+          mkdir -p ../head
+          cp ../new/* ../head/
+
+      - name: Dump the two older commits
+        working-directory: mathlib4
+        run: |
+          for side in far near; do
+            if [ "$side" = far ]; then back=$FAR; else back=$NEAR; fi
+            git checkout -q "$MATHLIB~$back"
+            git log -1 --format="$side: mathlib4 %H %cI"
+            cat lean-toolchain
+            lake exe cache get
+            lake build ImportGraph.Imports.ImportGraph ImportGraph.Graph.TransitiveClosure
+            rm -rf ../ci/scripts/pr_summary/apidump/.lake
+            time ../ci/scripts/pr_summary/dump.sh "../$side" Mathlib
+          done
+          git checkout -q "$MATHLIB"
+
+      - name: declsDiff.py, master's and PR 0's, three times each
+        run: |
+          for pair in near:head far:head head:head; do
+            ref=${pair%:*}
+            new=${pair#*:}
+            for i in 1 2 3; do
+              for side in master pr0; do
+                if [ "$side" = master ]; then root=ci-master; else root=ci; fi
+                out="decls-$side-$ref-$i"
+                mkdir -p "$out"
+                status=0
+                /usr/bin/time -v -o "time-decls-$side-$ref-$i.txt" \
+                  python3 "$root/scripts/pr_summary/declsDiff.py" \
+                  --ref-dir "$ref" --new-dir "$new" --new-sha "$MATHLIB" \
+                  --decls-override "$out/decls_override.md" --diff-out "$out/decls_diff.txt" \
+                  --counts-file "$out/decls_counts.txt" --api-status "$out/api_status.txt" \
+                  > "$out/stdout" 2> "$out/stderr" || status=$?
+                echo "$status" > "$out/exit"
+                echo "$side, $ref against $new, run $i: exit $status," \
+                  "$(grep -E 'Elapsed|Maximum resident' "time-decls-$side-$ref-$i.txt" | tr -s ' \t\n' ' ')"
+              done
+            done
+          done
+          echo "== master's and PR 0's outputs"
+          for ref in near far head; do
+            for i in 1 2 3; do
+              diff -r "decls-master-$ref-$i" "decls-pr0-$ref-$i"
+            done
+            echo "$ref against head: counts $(cat "decls-pr0-$ref-1/decls_counts.txt")," \
+              "status $(cat "decls-pr0-$ref-1/api_status.txt"), exit $(cat "decls-pr0-$ref-1/exit")"
+          done
+          echo "the same, on all nine pairs of runs"
+
+      - name: Summary
+        if: always()
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import re
+          from pathlib import Path
+
+          print("| process | wall | peak RSS (`time -v`) | memory in use, largest rise |")
+          print("|---|---|---|---|")
+          for p in sorted(Path(".").glob("time-*.txt")):
+              name = p.stem.removeprefix("time-")
+              text = p.read_text()
+              wall = re.search(r"Elapsed \(wall clock\) time.*: (\S+)", text)
+              rss = re.search(r"Maximum resident set size \(kbytes\): (\d+)", text)
+              used = Path(f"used-{name}.txt")
+              print(f"| {name} | {wall.group(1) if wall else '?'} "
+                    f"| {int(rss.group(1)) // 1024 if rss else '?'} MB "
+                    f"| {used.read_text().strip() + ' MB' if used.exists() else ''} |")
+          PY
+
+      - name: Upload the dumps and the outputs
+        if: always() && matrix.run == 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: refactor-timing
+          retention-days: 7
+          path: |
+            head/
+            near/
+            far/
+            decls-*-1/
+            time-*.txt
+            used-*.txt
