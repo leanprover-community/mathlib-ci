@@ -1,0 +1,10 @@
+name = "oleanProbe"
+defaultTargets = ["OleanCheck", "oleancheck"]
+
+[[lean_lib]]
+name = "OleanCheck"
+
+[[lean_exe]]
+name = "oleancheck"
+root = "Main"
+supportInterpreter = true

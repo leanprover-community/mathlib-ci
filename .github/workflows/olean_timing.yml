@@ -1,0 +1,135 @@
+name: olean checker timing (not for merging)
+
+# Timing only, on the branch `ci-dev/api-olean-timing`: OLEAN_PLAN.md's P4. The olean checker
+# (`oleanProbe/`, copied from the prototype's `experiments/api-fingerprint/oleanProbe/` at
+# aa03582) on hosted runners, as the PR's job would run it: with the head's oleans from the
+# cache, master's hash list (here the base's, committed as `oleanProbe/c1cc962.list.tsv`), and
+# the base's archives of the selected modules downloaded by name. Three cases, all against base c1cc962aa0e (v4.36.0-rc2):
+#
+# * narrow: #46072's head, 9 modules selected;
+# * wide: #45526's head, 136 modules selected;
+# * every module: #45526's head with all 8,685 modules selected, the worst case.
+#
+# For each: `cache get`'s time, the selection's, the archives' fetch (bytes and time) and
+# unpacking, and the checker's wall time and peak RSS (`time -v`).
+
+on:
+  push:
+    branches: ['ci-dev/api-olean-timing']
+
+permissions:
+  contents: read
+
+env:
+  NARROW: 51dc6ac6b4cfbb13bd878ef189b2808522c980e9 # #46072's head, on user202729/mathlib4
+  WIDE: 1cd672edbe283222d638028d6de8780303cac10e # #45526's head, on jano-wol/mathlib4
+
+jobs:
+  timing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3]
+    steps:
+      - name: Checkout mathlib-ci (this branch)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ci
+
+      - name: Checkout mathlib4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: leanprover-community/mathlib4
+          path: mathlib4
+          fetch-depth: 1
+
+      - name: Fetch the two heads
+        working-directory: mathlib4
+        run: |
+          git fetch -q --depth=1 origin "$NARROW" "$WIDE"
+          git checkout -q "$NARROW"
+
+      - name: Configure Lean
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+          lake-package-directory: mathlib4
+
+      - name: The machine, with disk freed
+        run: |
+          nproc
+          lscpu | grep -E 'Model name|^CPU\(s\)|Thread|MHz' || true
+          free -m
+          # The every-module case holds the head's oleans and all of the base's at once.
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h .
+
+
+      - name: Three cases
+        working-directory: mathlib4
+        run: |
+          probe=../ci/oleanProbe
+          since() { awk -v s="$1" -v e="$(date +%s.%N)" 'BEGIN { printf "%.2f", e - s }'; }
+          for case in narrow:$NARROW:user202729 wide:$WIDE:jano-wol all:$WIDE:jano-wol; do
+            IFS=: read -r name sha fork <<<"$case"
+            echo "== $name: $sha"
+            git checkout -q "$sha"
+            start=$(date +%s.%N)
+            lake exe cache --repo="$fork/mathlib4" get > "../cache-$name.log" 2>&1
+            echo "cache get: $(since "$start") s"; tail -2 "../cache-$name.log"
+            start=$(date +%s.%N)
+            lake --dir "$probe" build > /dev/null
+            echo "checker build: $(since "$start") s"
+            out=../out-$name
+            rm -rf "$out"; mkdir -p "$out/cache"
+            start=$(date +%s.%N)
+            python3 "$probe/hashlist.py" select "$probe/c1cc962.list.tsv" . "$out" \
+              $([ "$name" = all ] && echo --all)
+            echo "selection: $(since "$start") s"
+            MATHLIB_CACHE_DIR="$out/cache" "$probe/unpack.sh" "$out/ltars.txt" "$out/base"
+            rm -rf "$out/base/ltar" "$out/cache"
+            LEAN_PATH="$(lake env printenv LEAN_PATH)" /usr/bin/time -v -o "../time-$name.txt" \
+              "$probe/.lake/build/bin/oleancheck" --base-dir "$out/base/.lake/build/lib/lean" \
+              --modules "$out/modules.txt" --out "$out/check.jsonl" > "$out/check.txt"
+            grep -E '^(imported|first pass|all )' "$out/check.txt"
+            grep -E 'Elapsed|Maximum resident' "../time-$name.txt"
+            rm -rf "$out/base"
+            df -h . | tail -1
+          done
+
+      - name: Summary
+        if: always()
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import re
+          from pathlib import Path
+
+          print("| case | checker wall | peak RSS | modules |")
+          print("|---|---|---|---|")
+          for name in ["narrow", "wide", "all"]:
+              t = Path(f"time-{name}.txt")
+              if not t.exists():
+                  continue
+              text = t.read_text()
+              wall = re.search(r"Elapsed \(wall clock\) time.*: (\S+)", text)
+              rss = re.search(r"Maximum resident set size \(kbytes\): (\d+)", text)
+              mods = sum(1 for _ in open(f"out-{name}/modules.txt"))
+              print(f"| {name} | {wall.group(1) if wall else '?'} | "
+                    f"{int(rss.group(1)) // 1024 if rss else '?'} MB | {mods} |")
+          PY
+
+      - name: Upload the rows
+        if: always() && matrix.run == 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: olean-timing
+          path: |
+            out-*/check.jsonl
+            out-*/check.txt
+            out-*/modules.txt
+            time-*.txt
+          retention-days: 7
