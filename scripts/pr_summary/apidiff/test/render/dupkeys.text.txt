@@ -1,0 +1,8 @@
+base: 1 declarations; head: 2 (+2 new, −0 removed)
+Shape: additions. 1 new declaration; nothing existing changed.
+
+Second: 1
+    Kept.last
+
+Modules: 1
+    M

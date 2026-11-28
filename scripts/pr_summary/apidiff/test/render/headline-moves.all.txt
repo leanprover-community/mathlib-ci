@@ -1,0 +1,5 @@
+base: 3 declarations; head: 3 (+0 new, −0 removed)
+Shape: moves. 1 declaration moved between modules, otherwise unchanged (statements are not compared).
+
+Moved: 1
+    X.y  [M.A → M.B]

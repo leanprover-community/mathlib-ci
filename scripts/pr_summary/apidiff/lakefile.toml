@@ -1,0 +1,21 @@
+name = "apidiff"
+defaultTargets = ["apidiff-render"]
+testDriver = "«render-test»"
+testDriverArgs = ["test/render"]
+
+# The toolchain is the checkout's whose oleans are read, as for `../apidump/`: only it can import
+# them. So there is no `lean-toolchain`, and the package must build at every toolchain it reads.
+
+# The rendering: the delta to Markdown or text. It imports only `Init` and `Std`.
+[[lean_lib]]
+name = "ApiDiffRender"
+
+# What the posting workflow runs.
+[[lean_exe]]
+name = "apidiff-render"
+root = "RenderMain"
+
+# The renderings in `test/render/`, as `lake test` checks them.
+[[lean_exe]]
+name = "render-test"
+root = "RenderTest"

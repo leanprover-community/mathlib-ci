@@ -1,0 +1,9 @@
+base: 1 declarations; head: 1 (+1 new, −0 removed)
+Shape: <b>shape</b>. 1 <one>.
+
+<img src=x onerror=alert(1)>: 1
+    Esc�[31mRed�
+
+Not counted as changes:
+<script>noise</script>: 1
+    N��z  [a�[2Jb]

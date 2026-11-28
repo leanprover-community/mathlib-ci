@@ -1,0 +1,26 @@
+base: 1917 declarations; head: 1927 (+13 new, −3 removed)
+Shape: mixed (removals + additions). 2 removals or renames; 7 new declarations.
+
+removed or renamed: 2
+    CategoryTheory.instQuiverArrow
+    ComplexShape.Embedding.instIsRelIffMk'
+
+new declarations: 7
+    CategoryTheory.ShortComplex.homologyMap_comp_assoc
+    ComplexShape.Embedding.IsRelIff.mk'
+    HomologicalComplex.extend.leftHomologyData.kernelFork_pt
+    HomologicalComplex.extend.leftHomologyData.kernelFork_π_app
+    HomologicalComplex.extend.rightHomologyData.cokernelCofork_pt
+    HomologicalComplex.extend.rightHomologyData.cokernelCofork_ι_app
+    HomotopyCategory.shift_homologyFunctor
+
+Not counted as changes:
+auxiliary declarations realised on demand: 8
+    CategoryTheory.Abelian.SpectralObject.SpectralSequence.HomologyData.kf.congr_simp  [removed]
+    CategoryTheory.Arrow.isoMk.congr_simp  [added]
+    CochainComplex.mappingCone.triangleMap.congr_simp  [added]
+    HomologicalComplex.homotopyCofiber.mapArrowIso.congr_simp  [added]
+    HomologicalComplex.restriction.sc'Iso.congr_simp  [added]
+    Homotopy.mkCoinductiveAux₂.congr_simp  [added]
+    Homotopy.mkInductiveAux₂.congr_simp  [added]
+    Homotopy.ofEq.congr_simp  [realised in Mathlib.Algebra.Homology.BifunctorHomotopy (was Mathlib.Algebra.Homology.HomotopyCofiber)]
