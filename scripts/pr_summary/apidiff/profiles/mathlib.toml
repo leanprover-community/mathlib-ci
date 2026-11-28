@@ -3,7 +3,34 @@
 # The modules whose declarations are compared, with every module under them.
 roots = ["Mathlib"]
 
+# The features, in the order their steps run within a phase or slot. `names` comes first: every
+# other feature builds on it.
+features = ["names"]
+
 # Where a base's archives are fetched from, as `lake exe cache get` fetches master's: the URL of
 # the archive named NAME is URL/NAME.ltar.
 [cache]
 url = "https://cache.mathlib.org/mathlib4-master/f"
+
+# What a headline saying that nothing else changed vouches for, in the order it names them, and
+# the fields each needs compared. Where fewer are compared than not, the headline says which were
+# compared ("only names, modules and kinds are compared"); otherwise, which were not (the user,
+# 2026-11-19). A feature can also report one not compared although its fields were, as statements
+# will for a statement it could not place. `api = false`: not part of the API, so named only by a
+# headline saying that no API changed.
+[coverage]
+names = []
+modules = ["m"]
+kinds = ["k"]
+deprecations = ["dep"]
+statements = ["t"]
+"definition bodies" = ["v", "pi"]
+"theorem proofs" = { fields = ["pf"], api = false }
+attributes = ["a"]
+docstrings = ["d"]
+"`protected` and `meta`" = ["p", "mt"]
+
+# What each finding weighs: ignore, note, warn or error. A finding not named here is a note. The
+# comment always exits 0; `error` is for a gate, once live traffic shows which findings can be
+# trusted.
+[policy]

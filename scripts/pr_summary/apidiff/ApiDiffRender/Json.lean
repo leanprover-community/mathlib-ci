@@ -291,4 +291,81 @@ def J.parse (a : ByteArray) : Except String J := do
 
 end Parse
 
+/-! ## Writing
+
+The analysis writes the delta as Python's `json.dumps(…, indent=1, ensure_ascii=False)` does, so
+that the two engines' deltas can be compared as bytes. -/
+
+section Write
+
+private def hexWord (n : Nat) : String :=
+  let d (k : Nat) : Char := let v := (n >>> (4 * k)) % 16
+    if v < 10 then Char.ofNat (48 + v) else Char.ofNat (87 + v)
+  String.ofList [d 3, d 2, d 1, d 0]
+
+/-- `s` as a JSON string: Python's escapes with `ensure_ascii=False`, which leave every character
+from U+0020 on as it is, but for `"` and `\`. -/
+def J.quote (out : String) (s : String) : String := Id.run do
+  let mut out := out.push '"'
+  for c in s.toList do
+    out := match c with
+      | '"' => out ++ "\\\""
+      | '\\' => out ++ "\\\\"
+      | '\n' => out ++ "\\n"
+      | '\r' => out ++ "\\r"
+      | '\t' => out ++ "\\t"
+      | '\x08' => out ++ "\\b"
+      | '\x0c' => out ++ "\\f"
+      | c => if c.toNat < 0x20 then out ++ "\\u" ++ hexWord c.toNat else out.push c
+  return out.push '"'
+
+/-- Appends `j`, indented by one space a level, nested `depth` deep. -/
+partial def J.write (out : String) (j : J) (depth : Nat := 0) : String :=
+  let pad (d : Nat) := "".pushn ' ' d
+  match j with
+  | .null => out ++ "null"
+  | .bool b => out ++ (if b then "true" else "false")
+  | .num s => out ++ s
+  | .str s => J.quote out s
+  | .arr xs => Id.run do
+    if xs.isEmpty then return out ++ "[]"
+    let mut out := out.push '['
+    let mut first := true
+    for x in xs do
+      out := (if first then out else out.push ',') ++ "\n" ++ pad (depth + 1)
+      first := false
+      out := J.write out x (depth + 1)
+    return out ++ "\n" ++ pad depth ++ "]"
+  | .obj kvs => Id.run do
+    if kvs.isEmpty then return out ++ "{}"
+    let mut out := out.push '{'
+    let mut first := true
+    for (k, v) in kvs do
+      out := (if first then out else out.push ',') ++ "\n" ++ pad (depth + 1)
+      first := false
+      out := J.write (J.quote out k ++ ": ") v (depth + 1)
+    return out ++ "\n" ++ pad depth ++ "}"
+
+/-- Appends `j` on one line, as Python's `json.dumps(…, ensure_ascii=False)` writes it by
+default. -/
+partial def J.writeLine (out : String) (j : J) : String :=
+  match j with
+  | .arr xs => Id.run do
+    let mut out := out.push '['
+    for h : i in [0:xs.size] do
+      out := J.writeLine (if i == 0 then out else out ++ ", ") xs[i]
+    return out.push ']'
+  | .obj kvs => Id.run do
+    let mut out := out.push '{'
+    for h : i in [0:kvs.size] do
+      let (k, v) := kvs[i]
+      out := J.writeLine (J.quote (if i == 0 then out else out ++ ", ") k ++ ": ") v
+    return out.push '}'
+  | j => J.write out j
+
+/-- `j` as a document, with a newline after it. -/
+def J.render (j : J) : String := (J.write "" j).push '\n'
+
+end Write
+
 end ApiDiff
