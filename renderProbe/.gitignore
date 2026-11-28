@@ -1,0 +1,3 @@
+# Built with its own `lean-toolchain`, which needs no Mathlib.
+/.lake/
+/lake-manifest.json

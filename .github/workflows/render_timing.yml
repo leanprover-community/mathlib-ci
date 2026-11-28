@@ -1,0 +1,203 @@
+name: renderer timing (not for merging)
+
+# Timing only, on the branch `ci-dev/api-render-timing`: OLEAN_PLAN.md, *Building, for (d)*,
+# step 0. What a renderer in Lean would cost the posting workflow (mathlib4's `decls-diff.yml`),
+# which has no toolchain today. The renderer is `renderProbe/`, copied from the prototype's
+# `experiments/api-fingerprint/renderProbe/`: a port of `apidiff`'s Markdown rendering that
+# imports only `Init` and `Std`, and wrote the same bytes as the Python on 37 deltas.
+#
+# `build` installs elan and the toolchain from nothing, builds the renderer, and leaves it as an
+# artifact and in the Actions cache, with the toolchain. Then three fresh runners, in `timing`,
+# get the renderer each way the posting workflow could:
+#   a. the artifact, standing in for a binary that mathlib-ci publishes;
+#   b. a public release asset of about its size (elan's, 5.3 MB), as a release would be fetched;
+#   c. the binary from the Actions cache;
+#   d. the toolchain from the Actions cache, and the renderer built;
+#   e. elan and the toolchain installed from nothing, and the renderer built.
+# Each renders 35 recorded deltas, checked against the Python's Markdown, and a synthetic 114 MB
+# delta shaped like an empty base against all of `Mathlib` (`p0/synth.py`), three times, with
+# `time -v`.
+
+on:
+  push:
+    branches: ['ci-dev/api-render-timing']
+
+permissions:
+  contents: read
+
+env:
+  ELAN_VERSION: v4.4.0
+  TOOLCHAIN: leanprover/lean4:v4.37.0-rc1
+  SYNTH_SHA256: f122a55b10b07333cc85ae35841b8fefd848281f9108db19aa66e42f36d8279a
+  SYNTH_MD_SHA256: e285171b4797dee321d78bacc8422f3f6cac02000f7db8abff97d42a9b4199eb
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout mathlib-ci (this branch)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ci
+          persist-credentials: false
+
+      - name: Install elan and the toolchain, and build the renderer, from nothing
+        run: |
+          since() { awk -v s="$1" -v e="$(date +%s.%N)" 'BEGIN { printf "%.2f", e - s }'; }
+          export ELAN_HOME="$HOME/.elan"
+          start=$(date +%s.%N)
+          curl -sSfL "https://raw.githubusercontent.com/leanprover/elan/$ELAN_VERSION/elan-init.sh" \
+            -o elan-init.sh
+          sh elan-init.sh -y --default-toolchain none --no-modify-path > /dev/null
+          echo "elan: $(since "$start") s"
+          start=$(date +%s.%N)
+          "$ELAN_HOME/bin/elan" toolchain install "$TOOLCHAIN"
+          echo "toolchain: $(since "$start") s, $(du -sh "$ELAN_HOME" | cut -f1)"
+          start=$(date +%s.%N)
+          (cd ci/renderProbe && "$ELAN_HOME/bin/lake" build render)
+          echo "build render: $(since "$start") s"
+          start=$(date +%s.%N)
+          (cd ci/renderProbe && "$ELAN_HOME/bin/lake" build leanjson)
+          echo "build leanjson: $(since "$start") s"
+          ls -la ci/renderProbe/.lake/build/bin/
+          file ci/renderProbe/.lake/build/bin/render
+          ldd ci/renderProbe/.lake/build/bin/render
+          mkdir bin
+          cp ci/renderProbe/.lake/build/bin/render bin/
+          echo "render gzipped: $(gzip -9 -c bin/render | wc -c) bytes"
+
+      - name: Leave the binary in the Actions cache
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: bin/render
+          key: render-bin-${{ github.sha }}
+
+      - name: Leave the toolchain in the Actions cache
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.elan
+          key: render-elan-${{ github.sha }}
+
+      - name: Leave the binary as an artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: render
+          path: bin/render
+          retention-days: 7
+
+  timing:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3]
+    steps:
+      - name: Checkout mathlib-ci (this branch)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ci
+          persist-credentials: false
+
+      - name: The machine
+        run: |
+          nproc
+          lscpu | grep -E 'Model name|^CPU\(s\)|Thread|MHz' || true
+          free -m
+          df -h .
+          python3 --version
+          echo "T0=$(date +%s.%N)" >> "$GITHUB_ENV"
+
+      - name: (a) The artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: render
+          path: a
+
+      - name: (b) A release asset
+        run: |
+          since() { awk -v s="$1" -v e="$(date +%s.%N)" 'BEGIN { printf "%.2f", e - s }'; }
+          echo "a: artifact, $(stat -c %s a/render) bytes, $(since "$T0") s" | tee -a times.txt
+          start=$(date +%s.%N)
+          curl -sSfL -o elan.tar.gz \
+            "https://github.com/leanprover/elan/releases/download/$ELAN_VERSION/elan-x86_64-unknown-linux-gnu.tar.gz"
+          echo "b: release asset, $(stat -c %s elan.tar.gz) bytes, $(since "$start") s" | tee -a times.txt
+          echo "T0=$(date +%s.%N)" >> "$GITHUB_ENV"
+
+      - name: (c) The binary from the Actions cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: bin/render
+          key: render-bin-${{ github.sha }}
+          fail-on-cache-miss: true
+
+      - name: End (c)
+        run: |
+          since() { awk -v s="$1" -v e="$(date +%s.%N)" 'BEGIN { printf "%.2f", e - s }'; }
+          echo "c: binary from the cache, $(since "$T0") s" | tee -a times.txt
+          cmp a/render bin/render
+          echo "T0=$(date +%s.%N)" >> "$GITHUB_ENV"
+
+      - name: (d) The toolchain from the Actions cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.elan
+          key: render-elan-${{ github.sha }}
+          fail-on-cache-miss: true
+
+      - name: (d) Build with it, then (e) everything from nothing
+        run: |
+          since() { awk -v s="$1" -v e="$(date +%s.%N)" 'BEGIN { printf "%.2f", e - s }'; }
+          echo "d: toolchain from the cache, $(du -sh "$HOME/.elan" | cut -f1), $(since "$T0") s" \
+            | tee -a times.txt
+          start=$(date +%s.%N)
+          (cd ci/renderProbe && "$HOME/.elan/bin/lake" build render > /dev/null)
+          echo "d: build, $(since "$start") s" | tee -a times.txt
+          rm -rf ci/renderProbe/.lake
+          export ELAN_HOME="$RUNNER_TEMP/elan-fresh"
+          start=$(date +%s.%N)
+          curl -sSfL "https://raw.githubusercontent.com/leanprover/elan/$ELAN_VERSION/elan-init.sh" \
+            -o elan-init.sh
+          sh elan-init.sh -y --default-toolchain none --no-modify-path > /dev/null
+          echo "e: elan, $(since "$start") s" | tee -a times.txt
+          start=$(date +%s.%N)
+          "$ELAN_HOME/bin/elan" toolchain install "$TOOLCHAIN" > /dev/null 2>&1
+          echo "e: toolchain, $(du -sh "$ELAN_HOME" | cut -f1), $(since "$start") s" | tee -a times.txt
+          start=$(date +%s.%N)
+          (cd ci/renderProbe && "$ELAN_HOME/bin/lake" build render > /dev/null)
+          echo "e: build, $(since "$start") s" | tee -a times.txt
+          cmp -s ci/renderProbe/.lake/build/bin/render a/render \
+            && echo "e: the same bytes as the artifact" || echo "e: not the same bytes as the artifact"
+
+      - name: Render
+        run: |
+          since() { awk -v s="$1" -v e="$(date +%s.%N)" 'BEGIN { printf "%.2f", e - s }'; }
+          R=a/render
+          chmod +x "$R"
+          mkdir small
+          tar -C small -xJf ci/renderProbe/p0/small.tar.xz
+          same=0; differ=0
+          start=$(date +%s.%N)
+          for f in small/*.json; do
+            "$R" "$f" --sha 0123456789abcdef --pr 12345 > out.md
+            if cmp -s out.md "${f%.json}.md"; then same=$((same + 1)); else differ=$((differ + 1)); echo "differs: $f"; fi
+          done
+          echo "small: $same the same as the Python's, $differ not, $(since "$start") s for all" | tee -a times.txt
+          start=$(date +%s.%N)
+          python3 ci/renderProbe/p0/synth.py synth.json
+          echo "synth: $(stat -c %s synth.json) bytes, $(since "$start") s" | tee -a times.txt
+          echo "$SYNTH_SHA256  synth.json" | sha256sum -c
+          for i in 1 2 3; do
+            /usr/bin/time -v -o "time-$i.txt" "$R" synth.json --sha 0123456789abcdef --pr 12345 \
+              --time > synth.md 2> "phases-$i.txt"
+            echo "large $i: $(cat "phases-$i.txt"); $(grep -E 'Elapsed' "time-$i.txt" | sed 's/.*: //') wall, $(grep -E 'Maximum resident' "time-$i.txt" | sed 's/.*: //') KB" \
+              | tee -a times.txt
+          done
+          echo "$SYNTH_MD_SHA256  synth.md" | sha256sum -c
+
+      - name: Summary
+        if: always()
+        run: |
+          { echo '```'; cat times.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

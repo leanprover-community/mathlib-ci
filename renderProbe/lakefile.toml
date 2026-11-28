@@ -1,0 +1,16 @@
+name = "renderProbe"
+defaultTargets = ["render", "leanjson"]
+
+# The renderer's cost in the posting workflow (`OLEAN_PLAN.md`, *Building, for (d)*, step 0).
+# `render` imports only `Init` and `Std`, as a renderer that needs no `Lean` would; `leanjson`
+# times `Lean.Json.parse` on the same input, for comparison.
+[[lean_lib]]
+name = "RenderProbe"
+
+[[lean_exe]]
+name = "render"
+root = "Main"
+
+[[lean_exe]]
+name = "leanjson"
+root = "LeanJson"
