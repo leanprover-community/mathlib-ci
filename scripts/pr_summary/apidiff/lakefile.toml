@@ -1,5 +1,5 @@
 name = "apidiff"
-defaultTargets = ["apidiff-render"]
+defaultTargets = ["apidiff-render", "apidiff"]
 testDriver = "«render-test»"
 testDriverArgs = ["test/render"]
 
@@ -14,6 +14,15 @@ name = "ApiDiffRender"
 [[lean_exe]]
 name = "apidiff-render"
 root = "RenderMain"
+
+# The analysis: both sides read, explained and compared. It imports `Lean`, and `Lake` for its
+# TOML parser and hashes.
+[[lean_lib]]
+name = "ApiDiff"
+
+[[lean_exe]]
+name = "apidiff"
+root = "Main"
 
 # The renderings in `test/render/`, as `lake test` checks them.
 [[lean_exe]]

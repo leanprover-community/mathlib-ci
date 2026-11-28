@@ -1,0 +1,9 @@
+# Mathlib's profile (`ApiDiff/Profile.lean`).
+
+# The modules whose declarations are compared, with every module under them.
+roots = ["Mathlib"]
+
+# Where a base's archives are fetched from, as `lake exe cache get` fetches master's: the URL of
+# the archive named NAME is URL/NAME.ltar.
+[cache]
+url = "https://cache.mathlib.org/mathlib4-master/f"
