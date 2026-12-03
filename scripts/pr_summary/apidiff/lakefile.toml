@@ -3,8 +3,9 @@ defaultTargets = ["apidiff-render", "apidiff"]
 testDriver = "«render-test»"
 testDriverArgs = ["test/render"]
 
-# The toolchain is the checkout's whose oleans are read, as for `../apidump/`: only it can import
-# them. So there is no `lean-toolchain`, and the package must build at every toolchain it reads.
+# The toolchain is the checkout's whose oleans are read, as for `../dumpReasonableDecls.lean`,
+# which runs under the checkout's `lake env lean --run`: only it can import them. So there is no
+# `lean-toolchain`, and the package must build at every toolchain it reads.
 
 # The rendering: the delta to Markdown or text. It imports only `Init` and `Std`.
 [[lean_lib]]
