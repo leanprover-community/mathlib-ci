@@ -132,14 +132,26 @@ def fetch (url : String) (work : FilePath) (archives : Array String) : IO Fetche
   if !todo.isEmpty then
     let cfgFile := work / "fetch.cfg"
     IO.FS.writeFile cfgFile cfg
-    let r ← IO.Process.output { cmd := "curl", args := #["--silent", "--show-error", "--fail",
+    -- Not `--fail`: with `--parallel`, curl 8.7.1 (macOS's) stops at the first 404 and hangs.
+    -- Each transfer's status is written instead, and any but 200 is a missing archive, whose
+    -- file then holds the server's error.
+    let r ← IO.Process.output { cmd := "curl", args := #["--silent", "--show-error",
       "--location", "--retry", "3", "--parallel", "--parallel-max", "32", "--config",
-      cfgFile.toString] }
-    let missing ← todo.filterM fun a => return !(← (dl / s!"{a}.ltar").pathExists)
+      cfgFile.toString, "--write-out", "%{http_code} %{filename_effective}\n"] }
+    let mut ok : Std.HashSet String := {}
+    for line in r.stdout.splitOn "\n" do
+      if line.startsWith "200 " then ok := ok.insert (String.ofList (line.toList.drop 4))
+    let mut missing := #[]
+    for a in todo do
+      let o := dl / s!"{a}.ltar"
+      unless ok.contains o.toString && (← o.pathExists) do
+        missing := missing.push a
+        if ← o.pathExists then IO.FS.removeFile o
     unless missing.isEmpty do
       let some first := missing[0]? | unreachable!
       throw <| .userError s!"{missing.size} of the base's archives could not be fetched from \
-        {url}, such as {first}.ltar (curl exited {r.exitCode}): {trimWs r.stderr}"
+        {url}, such as {first}.ltar (curl exited {r.exitCode}{
+          if r.stderr.isEmpty then "" else s!": {trimWs r.stderr}"})"
     if r.exitCode != 0 then
       throw <| .userError s!"curl exited {r.exitCode}: {trimWs r.stderr}"
   let mut bytes := 0
