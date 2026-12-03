@@ -46,7 +46,8 @@ Markdown or as text.
   ```
 
 * **Tests:** `lake test` renders the deltas in `test/render/` and compares the output with the
-  expected files there (`test/render/README.md`).
+  expected files there (`test/render/README.md`). mathlib-ci's `test_apidiff.yml` builds the
+  package at mathlib4 master's toolchain and runs them, every week and on each change here.
 
 ## On your own branch
 
