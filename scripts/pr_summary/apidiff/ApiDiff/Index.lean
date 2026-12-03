@@ -21,8 +21,10 @@ Mathlib.Order.Basic	2d9d6ab99fab3900	d447746432b3ad11	efa3bdc9157cb014	4d8bac8d0
 
 * **The header** names the format's version, the toolchain, which must be the head's for the
   head's Lean to read the base's oleans, and each dependency's revision in
-  `lake-manifest.json`. The modules listed are the project's own, as `cache lookup 'Mathlib.+'`
-  lists them, so a dependency must be at the same revision on both sides.
+  `lake-manifest.json`. The modules listed are the project's own, as `cache lookup Mathlib
+  'Mathlib.+'` lists them, so a dependency must be at the same revision on both sides. The
+  roots must be listed too: without its own `Mathlib.olean`, the base view would import the
+  head's, and with it the head's list of modules.
 * **A line per module,** sorted by name as strings, tab-separated: the module, its archive's
   name (16 hex digits, without `.ltar`; `-` for a build directory's), and the hashes of its
   `.olean`, `.olean.server` and `.olean.private` (16 hex digits each, `-` where there is no such

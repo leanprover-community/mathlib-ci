@@ -81,7 +81,7 @@ markdown`, gives the comment's section instead.
 ## Commands
 
 ```
-apidiff index LOOKUP [--out FILE]
+apidiff index LOOKUP [--out FILE] [--profile FILE]
 apidiff run [--base-commit REV] [--base-index FILE | --base-dir DIR] [--changed FILE]
             [--out DELTA] [--all-modules] [--profile FILE] [--work DIR]
 apidiff explain NAME [run's options but --out]
@@ -93,7 +93,7 @@ apidiff-render DELTA [--format text|markdown] [--sha SHA] [--repo OWNER/REPO]
 ```
 
 * `apidiff index` writes the checkout's index, from its build and LOOKUP, the output of
-  `lake exe cache lookup 'Mathlib.+'`.
+  `lake exe cache lookup Mathlib 'Mathlib.+'`, which must list the profile's roots.
 * `apidiff run` reads the base from an index, fetching the archives it needs from
   `MATHLIB_CACHE_DIR` or the profile's URL; or from a project built in DIR; or, given neither,
   from commit REV, whose index it makes and writes to `WORK/base.idx`. It stops if the base was

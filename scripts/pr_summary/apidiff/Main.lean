@@ -2,7 +2,7 @@ import ApiDiff
 import ApiDiffRender
 
 /-!
-    apidiff index LOOKUP [--out FILE]
+    apidiff index LOOKUP [--out FILE] [--profile FILE]
     apidiff run [--base-commit REV] [--base-index FILE | --base-dir DIR] [--changed FILE]
                 [--out DELTA] [--all-modules] [--profile FILE] [--work DIR]
     apidiff explain NAME [run's options but --out]
@@ -16,8 +16,10 @@ lake env path/to/apidiff/.lake/build/bin/apidiff run --base-commit REV
 ```
 
 * `index` writes the checkout's index (`ApiDiff.Index`): its toolchain, its dependencies'
-  revisions, and for each module that LOOKUP, the output of `lake exe cache lookup 'Mathlib.+'`,
-  lists, its archive's name and its olean files' Lake hashes. To standard output, or FILE.
+  revisions, and for each module that LOOKUP, the output of `lake exe cache lookup Mathlib
+  'Mathlib.+'`, lists, its archive's name and its olean files' Lake hashes. To standard output,
+  or FILE. LOOKUP must list the profile's roots: without them, the base view would import the
+  head's `Mathlib.olean`, and with it the head's list of modules.
 * `run` reads both sides (`ApiDiff.Base`): the head's environment from the checkout's build, and
   the base view, from the head's build and the base's own files of the modules whose olean files
   differ. With `--base-index`, the base is the commit whose index FILE is, and its files come
@@ -48,7 +50,7 @@ Exits 0 on success, 1 if a side cannot be read or compared, and 2 on a bad comma
 open Lean System ApiDiff
 
 def usage : String := "\n".intercalate [
-  "usage: apidiff index LOOKUP [--out FILE]",
+  "usage: apidiff index LOOKUP [--out FILE] [--profile FILE]",
   "       apidiff run [--base-commit REV] [--base-index FILE | --base-dir DIR] [--changed FILE]",
   "                   [--out DELTA] [--all-modules] [--profile FILE] [--work DIR]",
   "       apidiff explain NAME [run's options but --out]"]
@@ -117,22 +119,36 @@ def defaultProfile : IO FilePath := do
     | throw <| .userError "cannot find the package's directory; give --profile"
   return pkg / "profiles" / "mathlib.toml"
 
+/-- The features a profile can name, each made fresh for one analysis. -/
+def features : Array (String × IO Analysis.Feature) := #[("names", Features.Names.make)]
+
+/-- The profile `--profile` names, or `profiles/mathlib.toml` beside the package. -/
+def loadProfile (opts : Array (String × String)) : IO Profile := do
+  Profile.load (known := features.map (·.1)) <| ← match opt? opts "--profile" with
+    | some p => pure (p : FilePath)
+    | none => defaultProfile
+
 def index (args : List String) : IO UInt32 := do
-  let (ws, opts) ← match parseOpts ["--out"] [] args with
+  let (ws, opts) ← match parseOpts ["--out", "--profile"] [] args with
     | .ok r => pure r
     | .error e => return ← badUsage e
   let #[lookup] := ws | badUsage "index takes one LOOKUP file"
+  let profile ← loadProfile opts
   initSearchPath (← findSysroot)
   let entries := parseLookup (← IO.FS.readFile lookup)
   if entries.isEmpty then throw <| .userError s!"{lookup} lists no module's archive"
+  -- Without a root's own module, the base view would import the head's, and with it the head's
+  -- list of modules.
+  for r in profile.roots do
+    unless entries.any (·.1 == r) do
+      throw <| .userError s!"{lookup} does not list {r}: run `lake exe cache lookup {r} \
+        '{r}.+'`"
   let idx ← Index.ofLookup (← searchPathRef.get) entries
   match opt? opts "--out" with
   | some f => IO.FS.writeFile f idx.render; say s!"{idx.entries.size} modules in {f}"
   | none => IO.print idx.render
   return 0
 
-/-- The features a profile can name, each made fresh for one analysis. -/
-def features : Array (String × IO Analysis.Feature) := #[("names", Features.Names.make)]
 
 /-- What `run` and `explain` read: both sides, compared. -/
 structure Compared where
@@ -160,9 +176,7 @@ def changedFiles (opts : Array (String × String)) (rev : Option String) :
 
 /-- Reads both sides, as `run` describes, and compares them. -/
 def compare (opts : Array (String × String)) : IO Compared := do
-  let profile ← Profile.load (known := features.map (·.1)) <| ← match opt? opts "--profile" with
-    | some p => pure (p : FilePath)
-    | none => defaultProfile
+  let profile ← loadProfile opts
   let work : FilePath := (opt? opts "--work").getD ((".lake" : FilePath) / "apidiff").toString
   let rev ← (opt? opts "--base-commit").mapM resolveCommit
   let changed ← changedFiles opts rev
