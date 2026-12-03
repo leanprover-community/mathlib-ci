@@ -1,0 +1,9 @@
+{"schema": 1, "fields": [], "coverage": [], "shape": ["additions"],
+ "counts": {"base": 1, "head": 2, "added": 1, "removed": 0, "added": 2},
+ "classes": {"added": {"title": "First", "component": "additions", "style": "list"},
+             "mod-added": {"title": "Modules", "component": "additions", "style": "list"},
+             "added": {"title": "Second", "component": "additions", "style": "list",
+                       "count": ["new one", "new ones"]}},
+ "items": [{"cls": "added", "name": "first", "name": "Kept.last"},
+           {"cls": "mod-added", "name": "M", "module": true}],
+ "context": {"locations": {"Kept.last": {"m": "M", "l": 1, "side": "head", "l": 2}}}}

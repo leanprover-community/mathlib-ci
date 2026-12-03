@@ -1,0 +1,341 @@
+{
+ "schema": 1,
+ "fields": [
+  "k",
+  "m",
+  "rs"
+ ],
+ "coverage": [
+  {
+   "what": "names",
+   "compared": true
+  },
+  {
+   "what": "modules",
+   "compared": true
+  },
+  {
+   "what": "kinds",
+   "compared": true
+  },
+  {
+   "what": "deprecations",
+   "compared": false
+  },
+  {
+   "what": "statements",
+   "compared": false
+  },
+  {
+   "what": "definition bodies",
+   "compared": false
+  },
+  {
+   "what": "theorem proofs",
+   "compared": false,
+   "api": false
+  },
+  {
+   "what": "attributes",
+   "compared": false
+  },
+  {
+   "what": "docstrings",
+   "compared": false
+  },
+  {
+   "what": "`protected` and `meta`",
+   "compared": false
+  }
+ ],
+ "shape": [
+  "removals",
+  "additions"
+ ],
+ "counts": {
+  "base": 1917,
+  "head": 1927,
+  "removed": 3,
+  "added": 13
+ },
+ "dropped": {},
+ "classes": {
+  "removed": {
+   "title": "removed or renamed",
+   "component": "removals",
+   "style": "list",
+   "count": [
+    "removal or rename",
+    "removals or renames"
+   ]
+  },
+  "added": {
+   "title": "new declarations",
+   "component": "additions",
+   "style": "list",
+   "count": [
+    "new declaration",
+    "new declarations"
+   ]
+  },
+  "aux": {
+   "title": "auxiliary declarations realised on demand",
+   "component": null,
+   "style": "noise"
+  }
+ },
+ "links": [],
+ "items": [
+  {
+   "cls": "removed",
+   "name": "CategoryTheory.instQuiverArrow",
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "removed",
+   "name": "ComplexShape.Embedding.instIsRelIffMk'",
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "added",
+   "name": "CategoryTheory.ShortComplex.homologyMap_comp_assoc",
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "added",
+   "name": "ComplexShape.Embedding.IsRelIff.mk'",
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "added",
+   "name": "HomologicalComplex.extend.leftHomologyData.kernelFork_pt",
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "added",
+   "name": "HomologicalComplex.extend.leftHomologyData.kernelFork_π_app",
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "added",
+   "name": "HomologicalComplex.extend.rightHomologyData.cokernelCofork_pt",
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "added",
+   "name": "HomologicalComplex.extend.rightHomologyData.cokernelCofork_ι_app",
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "added",
+   "name": "HomotopyCategory.shift_homologyFunctor",
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "aux",
+   "name": "CategoryTheory.Abelian.SpectralObject.SpectralSequence.HomologyData.kf.congr_simp",
+   "data": {
+    "change": "removed"
+   },
+   "by": "names.removed_aux"
+  },
+  {
+   "cls": "aux",
+   "name": "CategoryTheory.Arrow.isoMk.congr_simp",
+   "data": {
+    "change": "added"
+   },
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "aux",
+   "name": "CochainComplex.mappingCone.triangleMap.congr_simp",
+   "data": {
+    "change": "added"
+   },
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "aux",
+   "name": "HomologicalComplex.homotopyCofiber.mapArrowIso.congr_simp",
+   "data": {
+    "change": "added"
+   },
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "aux",
+   "name": "HomologicalComplex.restriction.sc'Iso.congr_simp",
+   "data": {
+    "change": "added"
+   },
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "aux",
+   "name": "Homotopy.mkCoinductiveAux₂.congr_simp",
+   "data": {
+    "change": "added"
+   },
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "aux",
+   "name": "Homotopy.mkInductiveAux₂.congr_simp",
+   "data": {
+    "change": "added"
+   },
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "aux",
+   "name": "Homotopy.ofEq.congr_simp",
+   "data": {
+    "change": "moved",
+    "from": "Mathlib.Algebra.Homology.HomotopyCofiber",
+    "to": "Mathlib.Algebra.Homology.BifunctorHomotopy"
+   },
+   "refs": [
+    "Mathlib.Algebra.Homology.BifunctorHomotopy",
+    "Mathlib.Algebra.Homology.HomotopyCofiber"
+   ],
+   "by": "names.moved"
+  }
+ ],
+ "context": {
+  "locations": {
+   "CategoryTheory.instQuiverArrow": {
+    "m": "Mathlib.CategoryTheory.Comma.Arrow",
+    "l": 42,
+    "side": "base"
+   },
+   "ComplexShape.Embedding.instIsRelIffMk'": {
+    "m": "Mathlib.Algebra.Homology.Embedding.Basic",
+    "l": 111,
+    "side": "base"
+   },
+   "CategoryTheory.ShortComplex.homologyMap_comp_assoc": {
+    "m": "Mathlib.Algebra.Homology.ShortComplex.Homology",
+    "l": 515,
+    "side": "head"
+   },
+   "ComplexShape.Embedding.IsRelIff.mk'": {
+    "m": "Mathlib.Algebra.Homology.Embedding.Basic",
+    "l": 111,
+    "side": "head"
+   },
+   "HomologicalComplex.extend.leftHomologyData.kernelFork_pt": {
+    "m": "Mathlib.Algebra.Homology.Embedding.ExtendHomology",
+    "l": 68,
+    "side": "head"
+   },
+   "HomologicalComplex.extend.leftHomologyData.kernelFork_π_app": {
+    "m": "Mathlib.Algebra.Homology.Embedding.ExtendHomology",
+    "l": 68,
+    "side": "head"
+   },
+   "HomologicalComplex.extend.rightHomologyData.cokernelCofork_pt": {
+    "m": "Mathlib.Algebra.Homology.Embedding.ExtendHomology",
+    "l": 160,
+    "side": "head"
+   },
+   "HomologicalComplex.extend.rightHomologyData.cokernelCofork_ι_app": {
+    "m": "Mathlib.Algebra.Homology.Embedding.ExtendHomology",
+    "l": 160,
+    "side": "head"
+   },
+   "HomotopyCategory.shift_homologyFunctor": {
+    "m": "Mathlib.Algebra.Homology.HomotopyCategory.ShiftSequence",
+    "l": 185,
+    "side": "head"
+   },
+   "CategoryTheory.Abelian.SpectralObject.SpectralSequence.HomologyData.kf.congr_simp": {
+    "m": "Mathlib.Algebra.Homology.SpectralObject.SpectralSequence",
+    "l": null,
+    "side": "base"
+   },
+   "CategoryTheory.Arrow.isoMk.congr_simp": {
+    "m": "Mathlib.Algebra.Homology.HomotopyCofiber",
+    "l": null,
+    "side": "head"
+   },
+   "CochainComplex.mappingCone.triangleMap.congr_simp": {
+    "m": "Mathlib.Algebra.Homology.HomotopyCategory.Triangulated",
+    "l": null,
+    "side": "head"
+   },
+   "HomologicalComplex.homotopyCofiber.mapArrowIso.congr_simp": {
+    "m": "Mathlib.Algebra.Homology.HomotopyCofiber",
+    "l": null,
+    "side": "head"
+   },
+   "HomologicalComplex.restriction.sc'Iso.congr_simp": {
+    "m": "Mathlib.Algebra.Homology.Embedding.RestrictionHomology",
+    "l": null,
+    "side": "head"
+   },
+   "Homotopy.mkCoinductiveAux₂.congr_simp": {
+    "m": "Mathlib.Algebra.Homology.Homotopy",
+    "l": null,
+    "side": "head"
+   },
+   "Homotopy.mkInductiveAux₂.congr_simp": {
+    "m": "Mathlib.Algebra.Homology.Homotopy",
+    "l": null,
+    "side": "head"
+   },
+   "Homotopy.ofEq.congr_simp": {
+    "m": "Mathlib.Algebra.Homology.BifunctorHomotopy",
+    "l": null,
+    "side": "head"
+   }
+  },
+  "modules": {
+   "Mathlib.Algebra.Homology.BifunctorHomotopy": {
+    "side": "both",
+    "changed": true
+   },
+   "Mathlib.Algebra.Homology.Embedding.Basic": {
+    "side": "both",
+    "changed": true
+   },
+   "Mathlib.Algebra.Homology.Embedding.ExtendHomology": {
+    "side": "both",
+    "changed": true
+   },
+   "Mathlib.Algebra.Homology.Embedding.RestrictionHomology": {
+    "side": "both",
+    "changed": true
+   },
+   "Mathlib.Algebra.Homology.Homotopy": {
+    "side": "both",
+    "changed": true
+   },
+   "Mathlib.Algebra.Homology.HomotopyCategory.ShiftSequence": {
+    "side": "both",
+    "changed": true
+   },
+   "Mathlib.Algebra.Homology.HomotopyCategory.Triangulated": {
+    "side": "both",
+    "changed": true
+   },
+   "Mathlib.Algebra.Homology.HomotopyCofiber": {
+    "side": "both",
+    "changed": true
+   },
+   "Mathlib.Algebra.Homology.ShortComplex.Homology": {
+    "side": "both",
+    "changed": true
+   },
+   "Mathlib.Algebra.Homology.SpectralObject.SpectralSequence": {
+    "side": "both",
+    "changed": true
+   },
+   "Mathlib.CategoryTheory.Comma.Arrow": {
+    "side": "both",
+    "changed": true
+   }
+  },
+  "renamed": {}
+ }
+}

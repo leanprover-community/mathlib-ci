@@ -1,0 +1,38 @@
+{
+ "schema": 1,
+ "fields": [],
+ "counts": {
+  "base": 3,
+  "head": 3,
+  "added": 0,
+  "removed": 0
+ },
+ "links": [],
+ "context": {},
+ "coverage": [
+  {
+   "what": "names",
+   "compared": true
+  },
+  {
+   "what": "statements",
+   "compared": true
+  },
+  {
+   "what": "attributes",
+   "compared": true
+  },
+  {
+   "what": "docstrings",
+   "compared": true
+  },
+  {
+   "what": "theorem proofs",
+   "compared": true,
+   "api": false
+  }
+ ],
+ "shape": [],
+ "classes": {},
+ "items": []
+}

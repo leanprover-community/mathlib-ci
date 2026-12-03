@@ -1,0 +1,388 @@
+{
+ "schema": 1,
+ "fields": [
+  "k",
+  "m",
+  "rs"
+ ],
+ "coverage": [
+  {
+   "what": "names",
+   "compared": true
+  },
+  {
+   "what": "modules",
+   "compared": true
+  },
+  {
+   "what": "kinds",
+   "compared": true
+  },
+  {
+   "what": "deprecations",
+   "compared": false
+  },
+  {
+   "what": "statements",
+   "compared": false
+  },
+  {
+   "what": "definition bodies",
+   "compared": false
+  },
+  {
+   "what": "theorem proofs",
+   "compared": false,
+   "api": false
+  },
+  {
+   "what": "attributes",
+   "compared": false
+  },
+  {
+   "what": "docstrings",
+   "compared": false
+  },
+  {
+   "what": "`protected` and `meta`",
+   "compared": false
+  }
+ ],
+ "shape": [
+  "removals"
+ ],
+ "counts": {
+  "base": 6,
+  "head": 0,
+  "removed": 6,
+  "added": 0
+ },
+ "dropped": {},
+ "classes": {
+  "removed": {
+   "title": "removed or renamed",
+   "component": "removals",
+   "style": "list",
+   "count": [
+    "removal or rename",
+    "removals or renames"
+   ]
+  },
+  "mod-removed": {
+   "title": "modules deleted",
+   "component": "removals",
+   "style": "list",
+   "count": [
+    "module deleted",
+    "modules deleted"
+   ]
+  }
+ },
+ "links": [],
+ "items": [
+  {
+   "cls": "removed",
+   "name": "Array.cyclicPermute!",
+   "children": {
+    "sub": [
+     "Array.cyclicPermute!.cyclicPermuteAux"
+    ]
+   },
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "removed",
+   "name": "Array.cyclicPermute!.cyclicPermuteAux",
+   "under": "Array.cyclicPermute!",
+   "fold": "sub",
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "removed",
+   "name": "Array.permute!",
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "removed",
+   "name": "Valuation.FiniteField.algebraMap_eq_one",
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "removed",
+   "name": "Valuation.FiniteField.algebraMap_le_one",
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "removed",
+   "name": "Valuation.FiniteField.instIsTrivialOn",
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.Algebra.TrivSqZeroExt",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.Analysis.NormedSpace.FunctionSeries",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.Analysis.NormedSpace.OperatorNorm.Completeness",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.Analysis.NormedSpace.OperatorNorm.NNNorm",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.Analysis.NormedSpace.OperatorNorm.Prod",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.Analysis.NormedSpace.RCLike",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.Analysis.NormedSpace.Real",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.CategoryTheory.Topos.Classifier",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.Combinatorics.SimpleGraph.Connectivity.WalkCounting",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.Combinatorics.SimpleGraph.Connectivity.WalkDecomp",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.Data.Array.Defs",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.Data.Real.CompleteField",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.LinearAlgebra.Transvection",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.MeasureTheory.Measure.CharacteristicFunction",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.NumberTheory.ModularForms.Delta",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.NumberTheory.NumberField.FinitePlaces",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.NumberTheory.NumberField.InfinitePlace.Completion",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.Order.Synonym",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.Probability.Independence.Process.HasIndepIncrements",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.RingTheory.Adjoin.Polynomial",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.RingTheory.Radical",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.RingTheory.Valuation.FiniteField",
+   "module": true,
+   "by": "names.leftovers"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.Topology.Algebra.ProperAction.ProperlyDiscontinuous",
+   "module": true,
+   "by": "names.leftovers"
+  }
+ ],
+ "context": {
+  "locations": {
+   "Array.cyclicPermute!": {
+    "m": "Mathlib.Data.Array.Defs",
+    "l": 30,
+    "side": "base"
+   },
+   "Array.cyclicPermute!.cyclicPermuteAux": {
+    "m": "Mathlib.Data.Array.Defs",
+    "l": 33,
+    "side": "base"
+   },
+   "Array.permute!": {
+    "m": "Mathlib.Data.Array.Defs",
+    "l": 41,
+    "side": "base"
+   },
+   "Valuation.FiniteField.algebraMap_eq_one": {
+    "m": "Mathlib.RingTheory.Valuation.FiniteField",
+    "l": 14,
+    "side": "base"
+   },
+   "Valuation.FiniteField.algebraMap_le_one": {
+    "m": "Mathlib.RingTheory.Valuation.FiniteField",
+    "l": 17,
+    "side": "base"
+   },
+   "Valuation.FiniteField.instIsTrivialOn": {
+    "m": "Mathlib.RingTheory.Valuation.FiniteField",
+    "l": 20,
+    "side": "base"
+   }
+  },
+  "modules": {
+   "Mathlib.Algebra.TrivSqZeroExt": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.Analysis.NormedSpace.FunctionSeries": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.Analysis.NormedSpace.OperatorNorm.Completeness": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.Analysis.NormedSpace.OperatorNorm.NNNorm": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.Analysis.NormedSpace.OperatorNorm.Prod": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.Analysis.NormedSpace.RCLike": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.Analysis.NormedSpace.Real": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.CategoryTheory.Topos.Classifier": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.Combinatorics.SimpleGraph.Connectivity.WalkCounting": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.Combinatorics.SimpleGraph.Connectivity.WalkDecomp": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.Data.Array.Defs": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.Data.Real.CompleteField": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.LinearAlgebra.Transvection": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.MeasureTheory.Measure.CharacteristicFunction": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.NumberTheory.ModularForms.Delta": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.NumberTheory.NumberField.FinitePlaces": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.NumberTheory.NumberField.InfinitePlace.Completion": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.Order.Synonym": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.Probability.Independence.Process.HasIndepIncrements": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.RingTheory.Adjoin.Polynomial": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.RingTheory.Radical": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.RingTheory.Valuation.FiniteField": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.Topology.Algebra.ProperAction.ProperlyDiscontinuous": {
+    "side": "base",
+    "changed": true
+   }
+  },
+  "renamed": {}
+ }
+}

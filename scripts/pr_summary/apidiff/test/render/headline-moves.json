@@ -1,0 +1,46 @@
+{
+ "schema": 1,
+ "fields": [],
+ "counts": {
+  "base": 3,
+  "head": 3,
+  "added": 0,
+  "removed": 0
+ },
+ "links": [],
+ "context": {},
+ "coverage": [
+  {
+   "what": "names",
+   "compared": true
+  },
+  {
+   "what": "statements",
+   "compared": false
+  }
+ ],
+ "shape": [
+  "moves"
+ ],
+ "classes": {
+  "moved": {
+   "title": "Moved",
+   "component": "moves",
+   "style": "by-module-pair",
+   "count": [
+    "move",
+    "moves"
+   ]
+  }
+ },
+ "items": [
+  {
+   "cls": "moved",
+   "name": "X.y",
+   "data": {
+    "from": "M.A",
+    "to": "M.B"
+   }
+  }
+ ]
+}

@@ -1,0 +1,154 @@
+base: 1234 declarations; head: 1240 (+8 new, −46 removed)
+Shape: mixed (removals + additions + moves + kind changes + odd changes). 45 removals or renames; 2 modules deleted; 8 new declarations; 2 new modules; 1 module split off; 46 moves; 2 changes of kind; 1 odd change.
+Left out of the head: attributes.jsonl, since it cannot be parsed.
+
+NEEDS ATTENTION: 3
+    !! Edge.removed_05: no-deprecation since 2026-11-01
+    !! Edge.removed_00.sub: gone-with-parent of Edge.removed_00
+    !! Mathlib.Ω.β₁: odd-module n 2
+
+Removed or renamed: 45
+    Edge.removed_00  (+1 under it)
+    Edge.removed_01
+    Edge.removed_02
+    Edge.removed_03
+    Edge.removed_04
+    Edge.removed_05  !! no-deprecation since 2026-11-01
+    Edge.removed_06
+    Edge.removed_07
+    Edge.removed_08
+    Edge.removed_09
+    Edge.removed_10
+    Edge.removed_11
+    Edge.removed_12
+    Edge.removed_13
+    Edge.removed_14
+    Edge.removed_15
+    Edge.removed_16
+    Edge.removed_17
+    Edge.removed_18
+    Edge.removed_19
+    Edge.removed_20
+    Edge.removed_21
+    Edge.removed_22
+    Edge.removed_23
+    Edge.removed_24
+    Edge.removed_25
+    Edge.removed_26
+    Edge.removed_27
+    Edge.removed_28
+    Edge.removed_29
+    Edge.removed_30
+    Edge.removed_31
+    Edge.removed_32
+    Edge.removed_33
+    Edge.removed_34
+    Edge.removed_35
+    Edge.removed_36
+    Edge.removed_37
+    Edge.removed_38
+    Edge.removed_39
+    Edge.removed_40
+    Edge.removed_41
+    Edge.removed_42
+    Edge.removed_43
+    Edge.removed_44
+
+Modules deleted: 2
+    Mathlib.Gone
+    Mathlib.Old
+
+New declarations: 8
+    α_β₁
+    weird name	with spaces
+    ``tick`ed``
+    Foo.bar'
+    a+b
+    ℝ.sqrt_two
+    x<y&z
+    Edge.made_parent  (+2 names Lean made for it, in the JSON)  (+1 odd-rel)
+
+New modules: 2
+    Mathlib.New
+    Mathlib.Ω.β₁  !! odd-module n 2
+
+Modules split off: 1
+    Mathlib.New  [receives 42 moved declarations]
+
+Moved to another module: 46
+    Edge.moved_00  [Mathlib.Old → Mathlib.New]
+    Edge.moved_01  [Mathlib.Old → Mathlib.New]
+    Edge.moved_02  [Mathlib.Old → Mathlib.New]
+    Edge.moved_03  [Mathlib.Old → Mathlib.New]
+    Edge.moved_04  [Mathlib.Old → Mathlib.New]
+    Edge.moved_05  [Mathlib.Old → Mathlib.New]
+    Edge.moved_06  [Mathlib.Old → Mathlib.New]
+    Edge.moved_07  [Mathlib.Old → Mathlib.New]
+    Edge.moved_08  [Mathlib.Old → Mathlib.New]
+    Edge.moved_09  [Mathlib.Old → Mathlib.New]
+    Edge.moved_10  [Mathlib.Old → Mathlib.New]
+    Edge.moved_11  [Mathlib.Old → Mathlib.New]
+    Edge.moved_12  [Mathlib.Old → Mathlib.New]
+    Edge.moved_13  [Mathlib.Old → Mathlib.New]
+    Edge.moved_14  [Mathlib.Old → Mathlib.New]
+    Edge.moved_15  [Mathlib.Old → Mathlib.New]
+    Edge.moved_16  [Mathlib.Old → Mathlib.New]
+    Edge.moved_17  [Mathlib.Old → Mathlib.New]
+    Edge.moved_18  [Mathlib.Old → Mathlib.New]
+    Edge.moved_19  [Mathlib.Old → Mathlib.New]
+    Edge.moved_20  [Mathlib.Old → Mathlib.New]
+    Edge.moved_21  [Mathlib.Old → Mathlib.New]
+    Edge.moved_22  [Mathlib.Old → Mathlib.New]
+    Edge.moved_23  [Mathlib.Old → Mathlib.New]
+    Edge.moved_24  [Mathlib.Old → Mathlib.New]
+    Edge.moved_25  [Mathlib.Old → Mathlib.New]
+    Edge.moved_26  [Mathlib.Old → Mathlib.New]
+    Edge.moved_27  [Mathlib.Old → Mathlib.New]
+    Edge.moved_28  [Mathlib.Old → Mathlib.New]
+    Edge.moved_29  [Mathlib.Old → Mathlib.New]
+    Edge.moved_30  [Mathlib.Old → Mathlib.New]
+    Edge.moved_31  [Mathlib.Old → Mathlib.New]
+    Edge.moved_32  [Mathlib.Old → Mathlib.New]
+    Edge.moved_33  [Mathlib.Old → Mathlib.New]
+    Edge.moved_34  [Mathlib.Old → Mathlib.New]
+    Edge.moved_35  [Mathlib.Old → Mathlib.New]
+    Edge.moved_36  [Mathlib.Old → Mathlib.New]
+    Edge.moved_37  [Mathlib.Old → Mathlib.New]
+    Edge.moved_38  [Mathlib.Old → Mathlib.New]
+    Edge.moved_39  [Mathlib.Old → Mathlib.New]
+    Edge.moved_40  [Mathlib.Old → Mathlib.New]
+    Edge.moved_41  [Mathlib.Old → Mathlib.New]
+    Edge.A_to_D_0  [Mathlib.A → Mathlib.D]
+    Edge.A_to_D_1  [Mathlib.A → Mathlib.D]
+    Edge.C_to_A_0  [Mathlib.B.C → Mathlib.A]
+    Edge.C_to_A_1  [Mathlib.B.C → Mathlib.A]
+
+Kind changed: 2
+    Edge.kind  [was a definition, now a theorem]
+    Edge.kind2  [was an axiom, now mystery]
+
+Odd: 1
+    Edge.odd  [n 3; xs ['a', "b'c", 'd"e']; o {'k': None, 't': True}; msg long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long ]
+
+Not counted as changes:
+Names Lean made: 16
+    Edge.aux1  [replaced by a+b and Foo.bar' and a+b again]
+    Edge.aux2  [see Foo.bar'.x, not Foo.bar' <b>bold</b> & --> done]
+    Edge.aux3  [αβ₁ is not α_β₁, which is ``tick`ed``]
+    Edge.aux4  [realised in Mathlib.New (was Mathlib.Old)]
+    Edge.aux_more_00  [new]
+    Edge.aux_more_01  [new]
+    Edge.aux_more_02  [new]
+    Edge.aux_more_03  [new]
+    Edge.aux_more_04  [new]
+    Edge.aux_more_05  [new]
+    Edge.aux_more_06  [new]
+    Edge.aux_more_07  [new]
+    Edge.aux_more_08  [new]
+    Edge.aux_more_09  [new]
+    Edge.aux_more_10  [new]
+    Edge.aux_more_11  [new]
+Quiet: 3
+    Edge.quiet_0  [why reason 0]
+    Edge.quiet_1  [why reason 1]
+    Edge.quiet_2  [why reason 2]

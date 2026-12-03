@@ -1,0 +1,5 @@
+base: 3 declarations; head: 3 (+0 new, −0 removed)
+Shape: additions. 1 new declaration; nothing existing changed.
+
+New: 1
+    X.y

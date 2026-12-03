@@ -1,0 +1,67 @@
+{
+ "schema": 1,
+ "fields": [
+  "k",
+  "m",
+  "rs"
+ ],
+ "coverage": [
+  {
+   "what": "names",
+   "compared": true
+  },
+  {
+   "what": "modules",
+   "compared": true
+  },
+  {
+   "what": "kinds",
+   "compared": true
+  },
+  {
+   "what": "deprecations",
+   "compared": false
+  },
+  {
+   "what": "statements",
+   "compared": false
+  },
+  {
+   "what": "definition bodies",
+   "compared": false
+  },
+  {
+   "what": "theorem proofs",
+   "compared": false,
+   "api": false
+  },
+  {
+   "what": "attributes",
+   "compared": false
+  },
+  {
+   "what": "docstrings",
+   "compared": false
+  },
+  {
+   "what": "`protected` and `meta`",
+   "compared": false
+  }
+ ],
+ "shape": [],
+ "counts": {
+  "base": 14,
+  "head": 14,
+  "removed": 0,
+  "added": 0
+ },
+ "dropped": {},
+ "classes": {},
+ "links": [],
+ "items": [],
+ "context": {
+  "locations": {},
+  "modules": {},
+  "renamed": {}
+ }
+}

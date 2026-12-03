@@ -1,0 +1,19 @@
+base: 423 declarations; head: 423 (+0 new, −0 removed)
+Shape: moves. 15 declarations moved between modules, otherwise unchanged (only names, modules and kinds are compared).
+
+moved to another module: 15
+    LinearMap.coe_proj  [Mathlib.LinearAlgebra.Pi → Mathlib.Algebra.Module.Pi]
+    LinearMap.const  [Mathlib.LinearAlgebra.Pi → Mathlib.Algebra.Module.Pi]
+    LinearMap.const_apply  [Mathlib.LinearAlgebra.Pi → Mathlib.Algebra.Module.Pi]
+    LinearMap.pi  [Mathlib.LinearAlgebra.Pi → Mathlib.Algebra.Module.Pi]
+    LinearMap.pi_apply  [Mathlib.LinearAlgebra.Pi → Mathlib.Algebra.Module.Pi]
+    LinearMap.pi_comp  [Mathlib.LinearAlgebra.Pi → Mathlib.Algebra.Module.Pi]
+    LinearMap.pi_eq_zero  [Mathlib.LinearAlgebra.Pi → Mathlib.Algebra.Module.Pi]
+    LinearMap.pi_proj  [Mathlib.LinearAlgebra.Pi → Mathlib.Algebra.Module.Pi]
+    LinearMap.pi_proj_comp  [Mathlib.LinearAlgebra.Pi → Mathlib.Algebra.Module.Pi]
+    LinearMap.pi_zero  [Mathlib.LinearAlgebra.Pi → Mathlib.Algebra.Module.Pi]
+    LinearMap.proj  [Mathlib.LinearAlgebra.Pi → Mathlib.Algebra.Module.Pi]
+    LinearMap.proj_apply  [Mathlib.LinearAlgebra.Pi → Mathlib.Algebra.Module.Pi]
+    LinearMap.proj_pi  [Mathlib.LinearAlgebra.Pi → Mathlib.Algebra.Module.Pi]
+    LinearMap.proj_surjective  [Mathlib.LinearAlgebra.Pi → Mathlib.Algebra.Module.Pi]
+    LinearMap.toAddMonoidHom_proj  [Mathlib.LinearAlgebra.Pi → Mathlib.Algebra.Module.Pi]

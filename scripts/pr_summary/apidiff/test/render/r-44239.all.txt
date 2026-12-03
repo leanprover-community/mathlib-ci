@@ -1,0 +1,34 @@
+base: 6 declarations; head: 0 (+0 new, −6 removed)
+Shape: removals. 5 removals or renames; 23 modules deleted.
+
+removed or renamed: 5
+    Array.cyclicPermute!  (+1 under it)
+    Array.permute!
+    Valuation.FiniteField.algebraMap_eq_one
+    Valuation.FiniteField.algebraMap_le_one
+    Valuation.FiniteField.instIsTrivialOn
+
+modules deleted: 23
+    Mathlib.Algebra.TrivSqZeroExt
+    Mathlib.Analysis.NormedSpace.FunctionSeries
+    Mathlib.Analysis.NormedSpace.OperatorNorm.Completeness
+    Mathlib.Analysis.NormedSpace.OperatorNorm.NNNorm
+    Mathlib.Analysis.NormedSpace.OperatorNorm.Prod
+    Mathlib.Analysis.NormedSpace.RCLike
+    Mathlib.Analysis.NormedSpace.Real
+    Mathlib.CategoryTheory.Topos.Classifier
+    Mathlib.Combinatorics.SimpleGraph.Connectivity.WalkCounting
+    Mathlib.Combinatorics.SimpleGraph.Connectivity.WalkDecomp
+    Mathlib.Data.Array.Defs
+    Mathlib.Data.Real.CompleteField
+    Mathlib.LinearAlgebra.Transvection
+    Mathlib.MeasureTheory.Measure.CharacteristicFunction
+    Mathlib.NumberTheory.ModularForms.Delta
+    Mathlib.NumberTheory.NumberField.FinitePlaces
+    Mathlib.NumberTheory.NumberField.InfinitePlace.Completion
+    Mathlib.Order.Synonym
+    Mathlib.Probability.Independence.Process.HasIndepIncrements
+    Mathlib.RingTheory.Adjoin.Polynomial
+    Mathlib.RingTheory.Radical
+    Mathlib.RingTheory.Valuation.FiniteField
+    Mathlib.Topology.Algebra.ProperAction.ProperlyDiscontinuous

@@ -1,0 +1,360 @@
+{
+ "schema": 1,
+ "fields": [
+  "k",
+  "m",
+  "rs"
+ ],
+ "coverage": [
+  {
+   "what": "names",
+   "compared": true
+  },
+  {
+   "what": "modules",
+   "compared": true
+  },
+  {
+   "what": "kinds",
+   "compared": true
+  },
+  {
+   "what": "deprecations",
+   "compared": false
+  },
+  {
+   "what": "statements",
+   "compared": false
+  },
+  {
+   "what": "definition bodies",
+   "compared": false
+  },
+  {
+   "what": "theorem proofs",
+   "compared": false,
+   "api": false
+  },
+  {
+   "what": "attributes",
+   "compared": false
+  },
+  {
+   "what": "docstrings",
+   "compared": false
+  },
+  {
+   "what": "`protected` and `meta`",
+   "compared": false
+  }
+ ],
+ "shape": [
+  "moves"
+ ],
+ "counts": {
+  "base": 423,
+  "head": 423,
+  "removed": 0,
+  "added": 0
+ },
+ "dropped": {},
+ "classes": {
+  "moved": {
+   "title": "moved to another module",
+   "component": "moves",
+   "style": "by-module-pair",
+   "count": [
+    "move",
+    "moves"
+   ]
+  }
+ },
+ "links": [],
+ "items": [
+  {
+   "cls": "moved",
+   "name": "LinearMap.coe_proj",
+   "data": {
+    "from": "Mathlib.LinearAlgebra.Pi",
+    "to": "Mathlib.Algebra.Module.Pi"
+   },
+   "refs": [
+    "Mathlib.LinearAlgebra.Pi",
+    "Mathlib.Algebra.Module.Pi"
+   ],
+   "by": "names.moved"
+  },
+  {
+   "cls": "moved",
+   "name": "LinearMap.const",
+   "data": {
+    "from": "Mathlib.LinearAlgebra.Pi",
+    "to": "Mathlib.Algebra.Module.Pi"
+   },
+   "refs": [
+    "Mathlib.LinearAlgebra.Pi",
+    "Mathlib.Algebra.Module.Pi"
+   ],
+   "by": "names.moved"
+  },
+  {
+   "cls": "moved",
+   "name": "LinearMap.const_apply",
+   "data": {
+    "from": "Mathlib.LinearAlgebra.Pi",
+    "to": "Mathlib.Algebra.Module.Pi"
+   },
+   "refs": [
+    "Mathlib.LinearAlgebra.Pi",
+    "Mathlib.Algebra.Module.Pi"
+   ],
+   "by": "names.moved"
+  },
+  {
+   "cls": "moved",
+   "name": "LinearMap.pi",
+   "data": {
+    "from": "Mathlib.LinearAlgebra.Pi",
+    "to": "Mathlib.Algebra.Module.Pi"
+   },
+   "refs": [
+    "Mathlib.LinearAlgebra.Pi",
+    "Mathlib.Algebra.Module.Pi"
+   ],
+   "by": "names.moved"
+  },
+  {
+   "cls": "moved",
+   "name": "LinearMap.pi_apply",
+   "data": {
+    "from": "Mathlib.LinearAlgebra.Pi",
+    "to": "Mathlib.Algebra.Module.Pi"
+   },
+   "refs": [
+    "Mathlib.LinearAlgebra.Pi",
+    "Mathlib.Algebra.Module.Pi"
+   ],
+   "by": "names.moved"
+  },
+  {
+   "cls": "moved",
+   "name": "LinearMap.pi_comp",
+   "data": {
+    "from": "Mathlib.LinearAlgebra.Pi",
+    "to": "Mathlib.Algebra.Module.Pi"
+   },
+   "refs": [
+    "Mathlib.LinearAlgebra.Pi",
+    "Mathlib.Algebra.Module.Pi"
+   ],
+   "by": "names.moved"
+  },
+  {
+   "cls": "moved",
+   "name": "LinearMap.pi_eq_zero",
+   "data": {
+    "from": "Mathlib.LinearAlgebra.Pi",
+    "to": "Mathlib.Algebra.Module.Pi"
+   },
+   "refs": [
+    "Mathlib.LinearAlgebra.Pi",
+    "Mathlib.Algebra.Module.Pi"
+   ],
+   "by": "names.moved"
+  },
+  {
+   "cls": "moved",
+   "name": "LinearMap.pi_proj",
+   "data": {
+    "from": "Mathlib.LinearAlgebra.Pi",
+    "to": "Mathlib.Algebra.Module.Pi"
+   },
+   "refs": [
+    "Mathlib.LinearAlgebra.Pi",
+    "Mathlib.Algebra.Module.Pi"
+   ],
+   "by": "names.moved"
+  },
+  {
+   "cls": "moved",
+   "name": "LinearMap.pi_proj_comp",
+   "data": {
+    "from": "Mathlib.LinearAlgebra.Pi",
+    "to": "Mathlib.Algebra.Module.Pi"
+   },
+   "refs": [
+    "Mathlib.LinearAlgebra.Pi",
+    "Mathlib.Algebra.Module.Pi"
+   ],
+   "by": "names.moved"
+  },
+  {
+   "cls": "moved",
+   "name": "LinearMap.pi_zero",
+   "data": {
+    "from": "Mathlib.LinearAlgebra.Pi",
+    "to": "Mathlib.Algebra.Module.Pi"
+   },
+   "refs": [
+    "Mathlib.LinearAlgebra.Pi",
+    "Mathlib.Algebra.Module.Pi"
+   ],
+   "by": "names.moved"
+  },
+  {
+   "cls": "moved",
+   "name": "LinearMap.proj",
+   "data": {
+    "from": "Mathlib.LinearAlgebra.Pi",
+    "to": "Mathlib.Algebra.Module.Pi"
+   },
+   "refs": [
+    "Mathlib.LinearAlgebra.Pi",
+    "Mathlib.Algebra.Module.Pi"
+   ],
+   "by": "names.moved"
+  },
+  {
+   "cls": "moved",
+   "name": "LinearMap.proj_apply",
+   "data": {
+    "from": "Mathlib.LinearAlgebra.Pi",
+    "to": "Mathlib.Algebra.Module.Pi"
+   },
+   "refs": [
+    "Mathlib.LinearAlgebra.Pi",
+    "Mathlib.Algebra.Module.Pi"
+   ],
+   "by": "names.moved"
+  },
+  {
+   "cls": "moved",
+   "name": "LinearMap.proj_pi",
+   "data": {
+    "from": "Mathlib.LinearAlgebra.Pi",
+    "to": "Mathlib.Algebra.Module.Pi"
+   },
+   "refs": [
+    "Mathlib.LinearAlgebra.Pi",
+    "Mathlib.Algebra.Module.Pi"
+   ],
+   "by": "names.moved"
+  },
+  {
+   "cls": "moved",
+   "name": "LinearMap.proj_surjective",
+   "data": {
+    "from": "Mathlib.LinearAlgebra.Pi",
+    "to": "Mathlib.Algebra.Module.Pi"
+   },
+   "refs": [
+    "Mathlib.LinearAlgebra.Pi",
+    "Mathlib.Algebra.Module.Pi"
+   ],
+   "by": "names.moved"
+  },
+  {
+   "cls": "moved",
+   "name": "LinearMap.toAddMonoidHom_proj",
+   "data": {
+    "from": "Mathlib.LinearAlgebra.Pi",
+    "to": "Mathlib.Algebra.Module.Pi"
+   },
+   "refs": [
+    "Mathlib.LinearAlgebra.Pi",
+    "Mathlib.Algebra.Module.Pi"
+   ],
+   "by": "names.moved"
+  }
+ ],
+ "context": {
+  "locations": {
+   "LinearMap.coe_proj": {
+    "m": "Mathlib.Algebra.Module.Pi",
+    "l": 118,
+    "side": "head"
+   },
+   "LinearMap.const": {
+    "m": "Mathlib.Algebra.Module.Pi",
+    "l": 104,
+    "side": "head"
+   },
+   "LinearMap.const_apply": {
+    "m": "Mathlib.Algebra.Module.Pi",
+    "l": 106,
+    "side": "head"
+   },
+   "LinearMap.pi": {
+    "m": "Mathlib.Algebra.Module.Pi",
+    "l": 84,
+    "side": "head"
+   },
+   "LinearMap.pi_apply": {
+    "m": "Mathlib.Algebra.Module.Pi",
+    "l": 90,
+    "side": "head"
+   },
+   "LinearMap.pi_comp": {
+    "m": "Mathlib.Algebra.Module.Pi",
+    "l": 99,
+    "side": "head"
+   },
+   "LinearMap.pi_eq_zero": {
+    "m": "Mathlib.Algebra.Module.Pi",
+    "l": 93,
+    "side": "head"
+   },
+   "LinearMap.pi_proj": {
+    "m": "Mathlib.Algebra.Module.Pi",
+    "l": 132,
+    "side": "head"
+   },
+   "LinearMap.pi_proj_comp": {
+    "m": "Mathlib.Algebra.Module.Pi",
+    "l": 135,
+    "side": "head"
+   },
+   "LinearMap.pi_zero": {
+    "m": "Mathlib.Algebra.Module.Pi",
+    "l": 97,
+    "side": "head"
+   },
+   "LinearMap.proj": {
+    "m": "Mathlib.Algebra.Module.Pi",
+    "l": 112,
+    "side": "head"
+   },
+   "LinearMap.proj_apply": {
+    "m": "Mathlib.Algebra.Module.Pi",
+    "l": 125,
+    "side": "head"
+   },
+   "LinearMap.proj_pi": {
+    "m": "Mathlib.Algebra.Module.Pi",
+    "l": 129,
+    "side": "head"
+   },
+   "LinearMap.proj_surjective": {
+    "m": "Mathlib.Algebra.Module.Pi",
+    "l": 137,
+    "side": "head"
+   },
+   "LinearMap.toAddMonoidHom_proj": {
+    "m": "Mathlib.Algebra.Module.Pi",
+    "l": 122,
+    "side": "head"
+   }
+  },
+  "modules": {
+   "Mathlib.Algebra.Module.Pi": {
+    "side": "both",
+    "changed": true
+   },
+   "Mathlib.LinearAlgebra.Pi": {
+    "side": "both",
+    "changed": true
+   }
+  },
+  "renamed": {}
+ }
+}

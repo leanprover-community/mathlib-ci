@@ -1,0 +1,1741 @@
+{
+ "schema": 1,
+ "fields": [
+  "k",
+  "l",
+  "m",
+  "mod",
+  "n",
+  "rs",
+  "src"
+ ],
+ "coverage": [
+  {
+   "what": "names",
+   "compared": true
+  },
+  {
+   "what": "modules",
+   "compared": true
+  },
+  {
+   "what": "statements",
+   "compared": false
+  },
+  {
+   "what": "theorem proofs",
+   "compared": false,
+   "api": false
+  }
+ ],
+ "shape": [
+  "removals",
+  "additions",
+  "moves",
+  "kind changes",
+  "odd changes"
+ ],
+ "counts": {
+  "base": 1234,
+  "head": 1240,
+  "added": 8,
+  "removed": 46
+ },
+ "dropped": {
+  "head": [
+   {
+    "file": "attributes.jsonl",
+    "why": "it cannot be parsed"
+   }
+  ]
+ },
+ "classes": {
+  "removed": {
+   "title": "Removed or renamed",
+   "component": "removals",
+   "style": "list",
+   "count": [
+    "removal or rename",
+    "removals or renames"
+   ]
+  },
+  "mod-removed": {
+   "title": "Modules deleted",
+   "component": "removals",
+   "style": "list",
+   "count": [
+    "module deleted",
+    "modules deleted"
+   ]
+  },
+  "added": {
+   "title": "New declarations",
+   "component": "additions",
+   "style": "list",
+   "count": [
+    "new declaration",
+    "new declarations"
+   ]
+  },
+  "mod-added": {
+   "title": "New modules",
+   "component": "additions",
+   "style": "list",
+   "count": [
+    "new module",
+    "new modules"
+   ]
+  },
+  "mod-split": {
+   "title": "Modules split off",
+   "component": "moves",
+   "style": "list",
+   "count": [
+    "module split off",
+    "modules split off"
+   ]
+  },
+  "moved": {
+   "title": "Moved to another module",
+   "component": "moves",
+   "style": "by-module-pair",
+   "count": [
+    "move",
+    "moves"
+   ]
+  },
+  "kind": {
+   "title": "Kind changed",
+   "component": "kind changes",
+   "style": "list",
+   "count": [
+    "change of kind",
+    "changes of kind"
+   ]
+  },
+  "odd": {
+   "title": "Odd",
+   "component": "odd changes",
+   "style": "fancy",
+   "count": [
+    "odd change",
+    "odd changes"
+   ]
+  },
+  "aux": {
+   "title": "Names Lean made",
+   "component": null,
+   "style": "noise"
+  },
+  "quiet": {
+   "title": "Quiet",
+   "component": null,
+   "style": "noise"
+  }
+ },
+ "links": [],
+ "items": [
+  {
+   "cls": "removed",
+   "name": "Edge.removed_00",
+   "by": "edges",
+   "children": {
+    "sub": [
+     "Edge.removed_00.sub"
+    ]
+   }
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_01",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_02",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_03",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_04",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_05",
+   "findings": [
+    {
+     "code": "no-deprecation",
+     "severity": "warn",
+     "since": "2026-11-01"
+    },
+    {
+     "code": "quiet",
+     "severity": "note"
+    }
+   ],
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_06",
+   "data": {
+    "routine": true
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_07",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_08",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_09",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_10",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_11",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_12",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_13",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_14",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_15",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_16",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_17",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_18",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_19",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_20",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_21",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_22",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_23",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_24",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_25",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_26",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_27",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_28",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_29",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_30",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_31",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_32",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_33",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_34",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_35",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_36",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_37",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_38",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_39",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_40",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_41",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_42",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_43",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_44",
+   "by": "edges"
+  },
+  {
+   "cls": "removed",
+   "name": "Edge.removed_00.sub",
+   "under": "Edge.removed_00",
+   "fold": "sub",
+   "findings": [
+    {
+     "code": "gone-with-parent",
+     "severity": "error",
+     "of": "Edge.removed_00"
+    }
+   ],
+   "by": "edges"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.Gone",
+   "module": true,
+   "by": "edges"
+  },
+  {
+   "cls": "mod-removed",
+   "name": "Mathlib.Old",
+   "module": true,
+   "by": "edges"
+  },
+  {
+   "cls": "mod-added",
+   "name": "Mathlib.New",
+   "module": true,
+   "by": "edges"
+  },
+  {
+   "cls": "mod-added",
+   "name": "Mathlib.Ω.β₁",
+   "module": true,
+   "findings": [
+    {
+     "code": "odd-module",
+     "severity": "warn",
+     "n": 2
+    }
+   ],
+   "by": "edges"
+  },
+  {
+   "cls": "added",
+   "name": "α_β₁",
+   "by": "edges"
+  },
+  {
+   "cls": "added",
+   "name": "weird name\twith spaces",
+   "by": "edges"
+  },
+  {
+   "cls": "added",
+   "name": "``tick`ed``",
+   "by": "edges"
+  },
+  {
+   "cls": "added",
+   "name": "Foo.bar'",
+   "by": "edges"
+  },
+  {
+   "cls": "added",
+   "name": "a+b",
+   "by": "edges"
+  },
+  {
+   "cls": "added",
+   "name": "ℝ.sqrt_two",
+   "by": "edges"
+  },
+  {
+   "cls": "added",
+   "name": "x<y&z",
+   "by": "edges"
+  },
+  {
+   "cls": "added",
+   "name": "Edge.made_parent",
+   "by": "edges",
+   "children": {
+    "made": [
+     "Edge.made_parent.rec",
+     "Edge.made_parent.casesOn"
+    ],
+    "odd-rel": [
+     "Edge.x"
+    ]
+   }
+  },
+  {
+   "cls": "mod-split",
+   "name": "Mathlib.New",
+   "module": true,
+   "data": {
+    "moved_in": 42
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_00",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_01",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_02",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_03",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_04",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_05",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_06",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_07",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_08",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_09",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_10",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_11",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_12",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_13",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_14",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_15",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_16",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_17",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_18",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_19",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_20",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_21",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_22",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_23",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_24",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_25",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_26",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_27",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_28",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_29",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_30",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_31",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_32",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_33",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_34",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_35",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_36",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_37",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_38",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_39",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_40",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.moved_41",
+   "data": {
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.A_to_D_0",
+   "data": {
+    "from": "Mathlib.A",
+    "to": "Mathlib.D"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.A_to_D_1",
+   "data": {
+    "from": "Mathlib.A",
+    "to": "Mathlib.D"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.C_to_A_0",
+   "data": {
+    "from": "Mathlib.B.C",
+    "to": "Mathlib.A"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "moved",
+   "name": "Edge.C_to_A_1",
+   "data": {
+    "from": "Mathlib.B.C",
+    "to": "Mathlib.A"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "kind",
+   "name": "Edge.kind",
+   "data": {
+    "from": "def",
+    "to": "thm"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "kind",
+   "name": "Edge.kind2",
+   "data": {
+    "from": "ax",
+    "to": "mystery"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "odd",
+   "name": "Edge.odd",
+   "data": {
+    "n": 3,
+    "xs": [
+     "a",
+     "b'c",
+     "d\"e"
+    ],
+    "o": {
+     "k": null,
+     "t": true
+    },
+    "msg": "long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long "
+   },
+   "refs": [
+    "Edge.odd"
+   ],
+   "by": "edges"
+  },
+  {
+   "cls": "aux",
+   "name": "Edge.aux1",
+   "data": {
+    "change": "replaced by a+b and Foo.bar' and a+b again"
+   },
+   "refs": [
+    "a+b",
+    "Foo.bar'"
+   ],
+   "by": "edges"
+  },
+  {
+   "cls": "aux",
+   "name": "Edge.aux2",
+   "data": {
+    "change": "see Foo.bar'.x, not Foo.bar' <b>bold</b> & --> done"
+   },
+   "refs": [
+    "Foo.bar'"
+   ],
+   "by": "edges"
+  },
+  {
+   "cls": "aux",
+   "name": "Edge.aux3",
+   "data": {
+    "change": "αβ₁ is not α_β₁, which is ``tick`ed``"
+   },
+   "refs": [
+    "α_β₁",
+    "``tick`ed``"
+   ],
+   "by": "edges"
+  },
+  {
+   "cls": "aux",
+   "name": "Edge.aux4",
+   "data": {
+    "change": "moved",
+    "from": "Mathlib.Old",
+    "to": "Mathlib.New"
+   },
+   "refs": [],
+   "by": "edges"
+  },
+  {
+   "cls": "aux",
+   "name": "Edge.aux_more_00",
+   "data": {
+    "change": "new"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "aux",
+   "name": "Edge.aux_more_01",
+   "data": {
+    "change": "new"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "aux",
+   "name": "Edge.aux_more_02",
+   "data": {
+    "change": "new"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "aux",
+   "name": "Edge.aux_more_03",
+   "data": {
+    "change": "new"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "aux",
+   "name": "Edge.aux_more_04",
+   "data": {
+    "change": "new"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "aux",
+   "name": "Edge.aux_more_05",
+   "data": {
+    "change": "new"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "aux",
+   "name": "Edge.aux_more_06",
+   "data": {
+    "change": "new"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "aux",
+   "name": "Edge.aux_more_07",
+   "data": {
+    "change": "new"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "aux",
+   "name": "Edge.aux_more_08",
+   "data": {
+    "change": "new"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "aux",
+   "name": "Edge.aux_more_09",
+   "data": {
+    "change": "new"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "aux",
+   "name": "Edge.aux_more_10",
+   "data": {
+    "change": "new"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "aux",
+   "name": "Edge.aux_more_11",
+   "data": {
+    "change": "new"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "quiet",
+   "name": "Edge.quiet_0",
+   "data": {
+    "why": "reason 0"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "quiet",
+   "name": "Edge.quiet_1",
+   "data": {
+    "why": "reason 1"
+   },
+   "by": "edges"
+  },
+  {
+   "cls": "quiet",
+   "name": "Edge.quiet_2",
+   "data": {
+    "why": "reason 2"
+   },
+   "by": "edges"
+  }
+ ],
+ "context": {
+  "locations": {
+   "Edge.removed_00": {
+    "m": "Mathlib.A",
+    "l": null,
+    "side": "base"
+   },
+   "Edge.removed_01": {
+    "m": "Mathlib.B.C",
+    "l": 11,
+    "side": "base"
+   },
+   "Edge.removed_02": {
+    "m": "Mathlib.Old",
+    "l": 12,
+    "side": "base"
+   },
+   "Edge.removed_03": {
+    "m": "Mathlib.Unknown",
+    "l": 13,
+    "side": "base"
+   },
+   "Edge.removed_04": {
+    "m": "Mathlib.A",
+    "l": 14,
+    "side": "base"
+   },
+   "Edge.removed_05": {
+    "m": "Mathlib.B.C",
+    "l": 15,
+    "side": "base"
+   },
+   "Edge.removed_06": {
+    "m": "Mathlib.Old",
+    "l": 16,
+    "side": "base"
+   },
+   "Edge.removed_07": {
+    "m": "Mathlib.Unknown",
+    "l": 0,
+    "side": "base"
+   },
+   "Edge.removed_08": {
+    "m": "Mathlib.A",
+    "l": 18,
+    "side": "base"
+   },
+   "Edge.removed_09": {
+    "m": "Mathlib.B.C",
+    "l": 19,
+    "side": "base"
+   },
+   "Edge.removed_10": {
+    "m": "Mathlib.Old",
+    "l": 20,
+    "side": "base"
+   },
+   "Edge.removed_11": {
+    "m": "Mathlib.Unknown",
+    "l": 21,
+    "side": "base"
+   },
+   "Edge.removed_12": {
+    "m": "Mathlib.A",
+    "l": 22,
+    "side": "base"
+   },
+   "Edge.removed_13": {
+    "m": "Mathlib.B.C",
+    "l": 23,
+    "side": "base"
+   },
+   "Edge.removed_14": {
+    "m": "Mathlib.Old",
+    "l": null,
+    "side": "base"
+   },
+   "Edge.removed_15": {
+    "m": "Mathlib.Unknown",
+    "l": 25,
+    "side": "base"
+   },
+   "Edge.removed_16": {
+    "m": "Mathlib.A",
+    "l": 26,
+    "side": "base"
+   },
+   "Edge.removed_17": {
+    "m": "Mathlib.B.C",
+    "l": 27,
+    "side": "base"
+   },
+   "Edge.removed_18": {
+    "m": "Mathlib.Old",
+    "l": 28,
+    "side": "base"
+   },
+   "Edge.removed_19": {
+    "m": "Mathlib.Unknown",
+    "l": 29,
+    "side": "base"
+   },
+   "Edge.removed_20": {
+    "m": "Mathlib.A",
+    "l": 30,
+    "side": "base"
+   },
+   "Edge.removed_21": {
+    "m": "Mathlib.B.C",
+    "l": 0,
+    "side": "base"
+   },
+   "Edge.removed_22": {
+    "m": "Mathlib.Old",
+    "l": 32,
+    "side": "base"
+   },
+   "Edge.removed_23": {
+    "m": "Mathlib.Unknown",
+    "l": 33,
+    "side": "base"
+   },
+   "Edge.removed_24": {
+    "m": "Mathlib.A",
+    "l": 34,
+    "side": "base"
+   },
+   "Edge.removed_25": {
+    "m": "Mathlib.B.C",
+    "l": 35,
+    "side": "base"
+   },
+   "Edge.removed_26": {
+    "m": "Mathlib.Old",
+    "l": 36,
+    "side": "base"
+   },
+   "Edge.removed_27": {
+    "m": "Mathlib.Unknown",
+    "l": 37,
+    "side": "base"
+   },
+   "Edge.removed_28": {
+    "m": "Mathlib.A",
+    "l": null,
+    "side": "base"
+   },
+   "Edge.removed_29": {
+    "m": "Mathlib.B.C",
+    "l": 39,
+    "side": "base"
+   },
+   "Edge.removed_30": {
+    "m": "Mathlib.Old",
+    "l": 40,
+    "side": "base"
+   },
+   "Edge.removed_31": {
+    "m": "Mathlib.Unknown",
+    "l": 41,
+    "side": "base"
+   },
+   "Edge.removed_32": {
+    "m": "Mathlib.A",
+    "l": 42,
+    "side": "base"
+   },
+   "Edge.removed_33": {
+    "m": "Mathlib.B.C",
+    "l": 43,
+    "side": "base"
+   },
+   "Edge.removed_34": {
+    "m": "Mathlib.Old",
+    "l": 44,
+    "side": "base"
+   },
+   "Edge.removed_35": {
+    "m": "Mathlib.Unknown",
+    "l": 0,
+    "side": "base"
+   },
+   "Edge.removed_36": {
+    "m": "Mathlib.A",
+    "l": 46,
+    "side": "base"
+   },
+   "Edge.removed_37": {
+    "m": "Mathlib.B.C",
+    "l": 47,
+    "side": "base"
+   },
+   "Edge.removed_38": {
+    "m": "Mathlib.Old",
+    "l": 48,
+    "side": "base"
+   },
+   "Edge.removed_39": {
+    "m": "Mathlib.Unknown",
+    "l": 49,
+    "side": "base"
+   },
+   "Edge.removed_40": {
+    "m": "Mathlib.A",
+    "l": 50,
+    "side": "base"
+   },
+   "Edge.removed_41": {
+    "m": "Mathlib.B.C",
+    "l": 51,
+    "side": "base"
+   },
+   "Edge.removed_42": {
+    "m": "Mathlib.Old",
+    "l": null,
+    "side": "base"
+   },
+   "Edge.removed_43": {
+    "m": "Mathlib.Unknown",
+    "l": 53,
+    "side": "base"
+   },
+   "Edge.removed_44": {
+    "m": "Mathlib.A",
+    "l": 54,
+    "side": "base"
+   },
+   "Edge.removed_00.sub": {
+    "m": "Mathlib.A",
+    "l": 3,
+    "side": "base"
+   },
+   "α_β₁": {
+    "m": "Mathlib.Ω.β₁",
+    "l": 4,
+    "side": "head"
+   },
+   "weird name\twith spaces": {
+    "m": "Mathlib.New",
+    "l": 9,
+    "side": "head"
+   },
+   "``tick`ed``": {
+    "m": "Mathlib.New",
+    "l": 12,
+    "side": "head"
+   },
+   "Foo.bar'": {
+    "m": "Mathlib.A",
+    "l": 1,
+    "side": "head"
+   },
+   "a+b": {
+    "m": "Mathlib.A",
+    "l": 2,
+    "side": "head"
+   },
+   "ℝ.sqrt_two": {
+    "m": "Mathlib.D",
+    "l": 7,
+    "side": "head"
+   },
+   "x<y&z": {
+    "m": "Mathlib.B.C",
+    "l": 20,
+    "side": "head"
+   },
+   "Edge.made_parent": {
+    "m": "Mathlib.A",
+    "l": 30,
+    "side": "head"
+   },
+   "Edge.moved_00": {
+    "m": "Mathlib.New",
+    "l": 100,
+    "side": "head"
+   },
+   "Edge.moved_01": {
+    "m": "Mathlib.New",
+    "l": 101,
+    "side": "head"
+   },
+   "Edge.moved_02": {
+    "m": "Mathlib.New",
+    "l": 102,
+    "side": "head"
+   },
+   "Edge.moved_03": {
+    "m": "Mathlib.New",
+    "l": 103,
+    "side": "head"
+   },
+   "Edge.moved_04": {
+    "m": "Mathlib.New",
+    "l": 104,
+    "side": "head"
+   },
+   "Edge.moved_05": {
+    "m": "Mathlib.New",
+    "l": 105,
+    "side": "head"
+   },
+   "Edge.moved_06": {
+    "m": "Mathlib.New",
+    "l": 106,
+    "side": "head"
+   },
+   "Edge.moved_07": {
+    "m": "Mathlib.New",
+    "l": 107,
+    "side": "head"
+   },
+   "Edge.moved_08": {
+    "m": "Mathlib.New",
+    "l": 108,
+    "side": "head"
+   },
+   "Edge.moved_09": {
+    "m": "Mathlib.New",
+    "l": 109,
+    "side": "head"
+   },
+   "Edge.moved_10": {
+    "m": "Mathlib.New",
+    "l": 110,
+    "side": "head"
+   },
+   "Edge.moved_11": {
+    "m": "Mathlib.New",
+    "l": 111,
+    "side": "head"
+   },
+   "Edge.moved_12": {
+    "m": "Mathlib.New",
+    "l": 112,
+    "side": "head"
+   },
+   "Edge.moved_13": {
+    "m": "Mathlib.New",
+    "l": 113,
+    "side": "head"
+   },
+   "Edge.moved_14": {
+    "m": "Mathlib.New",
+    "l": 114,
+    "side": "head"
+   },
+   "Edge.moved_15": {
+    "m": "Mathlib.New",
+    "l": 115,
+    "side": "head"
+   },
+   "Edge.moved_16": {
+    "m": "Mathlib.New",
+    "l": 116,
+    "side": "head"
+   },
+   "Edge.moved_17": {
+    "m": "Mathlib.New",
+    "l": 117,
+    "side": "head"
+   },
+   "Edge.moved_18": {
+    "m": "Mathlib.New",
+    "l": 118,
+    "side": "head"
+   },
+   "Edge.moved_19": {
+    "m": "Mathlib.New",
+    "l": 119,
+    "side": "head"
+   },
+   "Edge.moved_20": {
+    "m": "Mathlib.New",
+    "l": 120,
+    "side": "head"
+   },
+   "Edge.moved_21": {
+    "m": "Mathlib.New",
+    "l": 121,
+    "side": "head"
+   },
+   "Edge.moved_22": {
+    "m": "Mathlib.New",
+    "l": 122,
+    "side": "head"
+   },
+   "Edge.moved_23": {
+    "m": "Mathlib.New",
+    "l": 123,
+    "side": "head"
+   },
+   "Edge.moved_24": {
+    "m": "Mathlib.New",
+    "l": 124,
+    "side": "head"
+   },
+   "Edge.moved_25": {
+    "m": "Mathlib.New",
+    "l": 125,
+    "side": "head"
+   },
+   "Edge.moved_26": {
+    "m": "Mathlib.New",
+    "l": 126,
+    "side": "head"
+   },
+   "Edge.moved_27": {
+    "m": "Mathlib.New",
+    "l": 127,
+    "side": "head"
+   },
+   "Edge.moved_28": {
+    "m": "Mathlib.New",
+    "l": 128,
+    "side": "head"
+   },
+   "Edge.moved_29": {
+    "m": "Mathlib.New",
+    "l": 129,
+    "side": "head"
+   },
+   "Edge.moved_30": {
+    "m": "Mathlib.New",
+    "l": 130,
+    "side": "head"
+   },
+   "Edge.moved_31": {
+    "m": "Mathlib.New",
+    "l": 131,
+    "side": "head"
+   },
+   "Edge.moved_32": {
+    "m": "Mathlib.New",
+    "l": 132,
+    "side": "head"
+   },
+   "Edge.moved_33": {
+    "m": "Mathlib.New",
+    "l": 133,
+    "side": "head"
+   },
+   "Edge.moved_34": {
+    "m": "Mathlib.New",
+    "l": 134,
+    "side": "head"
+   },
+   "Edge.moved_35": {
+    "m": "Mathlib.New",
+    "l": 135,
+    "side": "head"
+   },
+   "Edge.moved_36": {
+    "m": "Mathlib.New",
+    "l": 136,
+    "side": "head"
+   },
+   "Edge.moved_37": {
+    "m": "Mathlib.New",
+    "l": 137,
+    "side": "head"
+   },
+   "Edge.moved_38": {
+    "m": "Mathlib.New",
+    "l": 138,
+    "side": "head"
+   },
+   "Edge.moved_39": {
+    "m": "Mathlib.New",
+    "l": 139,
+    "side": "head"
+   },
+   "Edge.moved_40": {
+    "m": "Mathlib.New",
+    "l": 140,
+    "side": "head"
+   },
+   "Edge.moved_41": {
+    "m": "Mathlib.New",
+    "l": 141,
+    "side": "head"
+   },
+   "Edge.A_to_D_0": {
+    "m": "Mathlib.D",
+    "l": 50,
+    "side": "head"
+   },
+   "Edge.A_to_D_1": {
+    "m": "Mathlib.D",
+    "l": 51,
+    "side": "head"
+   },
+   "Edge.C_to_A_0": {
+    "m": "Mathlib.A",
+    "l": 50,
+    "side": "head"
+   },
+   "Edge.C_to_A_1": {
+    "m": "Mathlib.A",
+    "l": 51,
+    "side": "head"
+   },
+   "Edge.kind": {
+    "m": "Mathlib.D",
+    "l": 15,
+    "side": "head"
+   },
+   "Edge.kind2": {
+    "m": "Mathlib.A",
+    "l": 16,
+    "side": "head"
+   },
+   "Edge.odd": {
+    "m": "Mathlib.A",
+    "l": 40,
+    "side": "head"
+   },
+   "Edge.aux1": {
+    "m": "Mathlib.B.C",
+    "l": 60,
+    "side": "head"
+   },
+   "Edge.aux2": {
+    "m": "Mathlib.B.C",
+    "l": 60,
+    "side": "head"
+   },
+   "Edge.aux3": {
+    "m": "Mathlib.B.C",
+    "l": 60,
+    "side": "head"
+   },
+   "Edge.aux4": {
+    "m": "Mathlib.B.C",
+    "l": 60,
+    "side": "head"
+   },
+   "Edge.aux_more_00": {
+    "m": "Mathlib.B.C",
+    "l": 70,
+    "side": "head"
+   },
+   "Edge.aux_more_01": {
+    "m": "Mathlib.B.C",
+    "l": 71,
+    "side": "head"
+   },
+   "Edge.aux_more_02": {
+    "m": "Mathlib.B.C",
+    "l": 72,
+    "side": "head"
+   },
+   "Edge.aux_more_03": {
+    "m": "Mathlib.B.C",
+    "l": 73,
+    "side": "head"
+   },
+   "Edge.aux_more_04": {
+    "m": "Mathlib.B.C",
+    "l": 74,
+    "side": "head"
+   },
+   "Edge.aux_more_05": {
+    "m": "Mathlib.B.C",
+    "l": 75,
+    "side": "head"
+   },
+   "Edge.aux_more_06": {
+    "m": "Mathlib.B.C",
+    "l": 76,
+    "side": "head"
+   },
+   "Edge.aux_more_07": {
+    "m": "Mathlib.B.C",
+    "l": 77,
+    "side": "head"
+   },
+   "Edge.aux_more_08": {
+    "m": "Mathlib.B.C",
+    "l": 78,
+    "side": "head"
+   },
+   "Edge.aux_more_09": {
+    "m": "Mathlib.B.C",
+    "l": 79,
+    "side": "head"
+   },
+   "Edge.aux_more_10": {
+    "m": "Mathlib.B.C",
+    "l": 80,
+    "side": "head"
+   },
+   "Edge.aux_more_11": {
+    "m": "Mathlib.B.C",
+    "l": 81,
+    "side": "head"
+   }
+  },
+  "modules": {
+   "Mathlib.A": {
+    "side": "both",
+    "changed": true
+   },
+   "Mathlib.B.C": {
+    "side": "both",
+    "changed": true
+   },
+   "Mathlib.D": {
+    "side": "both",
+    "changed": false
+   },
+   "Mathlib.Old": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.New": {
+    "side": "head",
+    "changed": true
+   },
+   "Mathlib.Gone": {
+    "side": "base",
+    "changed": true
+   },
+   "Mathlib.Unknown": {
+    "side": "both",
+    "changed": null
+   },
+   "Mathlib.Ω.β₁": {
+    "side": "head",
+    "changed": true
+   }
+  },
+  "renamed": {
+   "Mathlib.Old": "Mathlib.New"
+  }
+ }
+}
