@@ -56,6 +56,13 @@ def checkSides (base : Index) (headToolchain : String) (headPkgs : Array (String
       throw s!"the dependency {n} is at {b.getD "nothing"} on the base and {h.getD "nothing"} \
         at the head: the base view would read the head's (a dependency bump is not handled yet)"
 
+/-- `f` on each of `xs`, in parallel, in chunks: for many small reads, such as a module's three
+hashes. -/
+def mapChunked (xs : Array α) (f : α → IO β) (chunk : Nat := 256) : IO (Array β) := do
+  let tasks ← (List.range ((xs.size + chunk - 1) / chunk)).toArray.mapM fun c =>
+    IO.asTask (xs[c * chunk : min xs.size ((c + 1) * chunk)].toArray.mapM f)
+  tasks.foldlM (init := #[]) fun acc t => return acc ++ (← IO.ofExcept t.get)
+
 /-- The modules of the index whose base files must be the base's own: those any of whose olean
 files differ from the head's, found on `head` as the import finds them, or which the head
 lacks. -/
@@ -64,23 +71,13 @@ def select (base : Index) (head : Lean.SearchPath) : IO (Array Selected) := do
   let mut found := #[]
   for e in base.entries do
     found := found.push (e, ← find e.module)
-  -- Three small reads per module: in parallel, in chunks.
-  let chunk := 256
-  let tasks ← (List.range ((found.size + chunk - 1) / chunk)).toArray.mapM fun c =>
-    IO.asTask do
-      let mut out : Array Selected := #[]
-      for (e, olean?) in found[c * chunk : min found.size ((c + 1) * chunk)] do
-        let lacks : Selected := { entry := e, differ := #[], headLacks := true }
-        let some olean := olean? | out := out.push lacks; continue
-        let h ← moduleHashes olean
-        let differ := (List.range oleanParts.size).toArray.filterMap fun i =>
-          if h[i]! != e.hashes[i]! then some oleanParts[i]! else none
-        unless differ.isEmpty do out := out.push { entry := e, differ, headLacks := false }
-      return out
-  let mut out := #[]
-  for t in tasks do
-    out := out ++ (← IO.ofExcept t.get)
-  return out
+  let sel ← mapChunked found fun (e, olean?) => do
+    let some olean := olean? | return some { entry := e, differ := #[], headLacks := true }
+    let h ← moduleHashes olean
+    let differ := (List.range oleanParts.size).toArray.filterMap fun i =>
+      if h[i]! != e.hashes[i]! then some oleanParts[i]! else none
+    return if differ.isEmpty then none else some { entry := e, differ, headLacks := false }
+  return sel.filterMap id
 
 /-- `selection.tsv`: each selected module, its archive and why it was selected. -/
 def renderSelection (sel : Array Selected) : String :=
@@ -163,6 +160,7 @@ def fetch (url : String) (work : FilePath) (archives : Array String) : IO Fetche
 does. -/
 def unpack (archives : Array FilePath) (dest : FilePath) : IO Unit := do
   IO.FS.createDirAll dest
+  if archives.isEmpty then return
   let leantar := (← findSysroot) / "bin" / "leantar"
   let child ← IO.Process.spawn {
     cmd := leantar.toString
@@ -184,6 +182,13 @@ def buildSearchPath (root : FilePath) : IO Lean.SearchPath := do
       sp := sp ++ [libDir d.path]
   sp.filterM (·.isDir)
 
+/-- The Lake hashes of the files of the module whose `.olean` is `olean`, computed from the files
+themselves, not read from Lake's `.hash` files. -/
+def fileHashes (olean : FilePath) : IO (Array (Option String)) :=
+  (List.range oleanParts.size).toArray.mapM fun i => do
+    let f := partFile olean i
+    if ← f.pathExists then return some (← Lake.computeBinFileHash f).hex else return none
+
 /-- The base's files of each selected module, found on `base` and checked against the index, as
 `importModules` takes them. -/
 def baseArtifacts (sel : Array Selected) (base : Lean.SearchPath) :
@@ -194,11 +199,7 @@ def baseArtifacts (sel : Array Selected) (base : Lean.SearchPath) :
     let m := s.entry.module
     let some olean ← find m
       | throw <| .userError s!"the base's archive for {m} holds no .olean"
-    let mut got := #[]
-    for i in [0:oleanParts.size] do
-      let f := partFile olean i
-      got := got.push <| ← if ← f.pathExists then
-        pure (some (← Lake.computeBinFileHash f).hex) else pure none
+    let got ← fileHashes olean
     unless got == s.entry.hashes do
       throw <| .userError s!"the base's files for {m} are not those the index names (a stale \
         index, or the wrong archive): {got} where the index has {s.entry.hashes}"

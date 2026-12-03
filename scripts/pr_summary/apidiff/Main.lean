@@ -3,16 +3,16 @@ import ApiDiffRender
 
 /-!
     apidiff index LOOKUP [--out FILE]
-    apidiff run (--base-index FILE | --base-dir DIR) [--changed FILE | --base-commit REV]
+    apidiff run [--base-commit REV] [--base-index FILE | --base-dir DIR] [--changed FILE]
                 [--out DELTA] [--all-modules] [--profile FILE] [--work DIR]
-    apidiff explain NAME (--base-index FILE | --base-dir DIR) [run's options but --out]
+    apidiff explain NAME [run's options but --out]
 
 Run from a project checkout with its head's oleans, under `lake env`, so that the search path is
 the checkout's:
 
 ```
 lake --dir path/to/apidiff build
-lake env path/to/apidiff/.lake/build/bin/apidiff run --base-index BASE.idx
+lake env path/to/apidiff/.lake/build/bin/apidiff run --base-commit REV
 ```
 
 * `index` writes the checkout's index (`ApiDiff.Index`): its toolchain, its dependencies'
@@ -21,15 +21,17 @@ lake env path/to/apidiff/.lake/build/bin/apidiff run --base-index BASE.idx
 * `run` reads both sides (`ApiDiff.Base`): the head's environment from the checkout's build, and
   the base view, from the head's build and the base's own files of the modules whose olean files
   differ. With `--base-index`, the base is the commit whose index FILE is, and its files come
-  from Cache's archives; with `--base-dir`, from the project built in DIR. Then it compares them
+  from Cache's archives; with `--base-dir`, from the project built in DIR; with neither, from
+  commit REV of `--base-commit`, whose index it makes from REV's source in git and Cache's
+  archives (`ApiDiff.Commit`) and writes to `WORK/base.idx`. Then it compares them
   (`ApiDiff.Analysis.analyse`), with the profile's features, and prints the delta as text, or
   writes it as JSON to DELTA (`-` for standard output) for `apidiff-render`.
   * Only the declarations of the selected modules, and of modules that one side lacks, are
     compared: every other module is the same bytes on both sides. `--all-modules` compares every
     declaration, which can only give the same delta, more slowly.
   * Whether a module's file is in the diff comes from `--changed FILE`, the diff's paths one a
-    line, or from `git diff --name-only REV HEAD` with `--base-commit REV`. Without either, the
-    delta says it is not known, and the comment links into the diff as for a file in it.
+    line, or else from `git diff --name-only REV HEAD` with `--base-commit REV`. Without either,
+    the delta says it is not known, and the comment links into the diff as for a file in it.
   It also writes `WORK/selection.tsv`, the modules whose files are the base's and why, and says
   on standard error what it selected, fetched, imported and compared.
 * `explain` runs as `run` does, and prints what each side's environment says of NAME, a
@@ -47,9 +49,9 @@ open Lean System ApiDiff
 
 def usage : String := "\n".intercalate [
   "usage: apidiff index LOOKUP [--out FILE]",
-  "       apidiff run (--base-index FILE | --base-dir DIR) [--changed FILE | --base-commit REV]",
+  "       apidiff run [--base-commit REV] [--base-index FILE | --base-dir DIR] [--changed FILE]",
   "                   [--out DELTA] [--all-modules] [--profile FILE] [--work DIR]",
-  "       apidiff explain NAME (--base-index FILE | --base-dir DIR) [run's options but --out]"]
+  "       apidiff explain NAME [run's options but --out]"]
 
 /-- The command line's options, `--name value` each or a flag from `flags` (whose value is
 empty), and its other words. -/
@@ -141,10 +143,11 @@ structure Compared where
   selected : Array Selected
   delta : Analysis.Delta
 
-/-- The diff's files, from `--changed` or `--base-commit`, if either is given. -/
-def changedFiles (opts : Array (String × String)) : IO (Option (Std.HashSet String)) := do
-  let lines ← match opt? opts "--changed", opt? opts "--base-commit" with
-    | some f, none => pure ((← IO.FS.readFile f).splitOn "\n")
+/-- The diff's files, from `--changed`, or else from the base commit `rev`, if either is given. -/
+def changedFiles (opts : Array (String × String)) (rev : Option String) :
+    IO (Option (Std.HashSet String)) := do
+  let lines ← match opt? opts "--changed", rev with
+    | some f, _ => pure ((← IO.FS.readFile f).splitOn "\n")
     | none, some rev => do
       let r ← IO.Process.output { cmd := "git", args := #["diff", "--no-renames", "--name-only",
         rev, "HEAD"] }
@@ -153,7 +156,6 @@ def changedFiles (opts : Array (String × String)) : IO (Option (Std.HashSet Str
           {trimWs r.stderr}"
       pure (r.stdout.splitOn "\n")
     | none, none => return none
-    | some _, some _ => throw <| .userError "--changed and --base-commit do not go together"
   return some <| lines.foldl (init := {}) fun s l => let l := trimWs l; if l.isEmpty then s else s.insert l
 
 /-- Reads both sides, as `run` describes, and compares them. -/
@@ -162,20 +164,37 @@ def compare (opts : Array (String × String)) : IO Compared := do
     | some p => pure (p : FilePath)
     | none => defaultProfile
   let work : FilePath := (opt? opts "--work").getD ((".lake" : FilePath) / "apidiff").toString
-  let changed ← changedFiles opts
+  let rev ← (opt? opts "--base-commit").mapM resolveCommit
+  let changed ← changedFiles opts rev
   initSearchPath (← findSysroot)
   let headSp ← searchPathRef.get
   let (headTc, headPkgs) ← readProject "."
-  let (base, baseDir?) ← match opt? opts "--base-index", opt? opts "--base-dir" with
-    | some f, none => do
+  -- Where the base's files are, if they are already on disk: a build directory, or the archives
+  -- that `Index.ofCommit` unpacked. Otherwise they are fetched below.
+  let (base, baseDir?) ← match opt? opts "--base-index", opt? opts "--base-dir",
+      opt? opts "--base-commit" with
+    | some f, none, _ => do
       let idx ← IO.ofExcept <| (Index.parse (← IO.FS.readFile f)).mapError (s!"{f}: " ++ ·)
       say s!"the base: {f}, {idx.entries.size} modules, {idx.toolchain}"
       pure (idx, none)
-    | none, some d => do
+    | none, some d, _ => do
       let idx ← Index.ofBuildDir d
       say s!"the base: {d}, {idx.entries.size} modules, {idx.toolchain}"
       pure (idx, some (d : FilePath))
-    | _, _ => throw <| .userError "one of --base-index and --base-dir is needed"
+    | none, none, some _ => do
+      let some rev := rev | unreachable!
+      IO.FS.createDirAll work
+      let c ← Index.ofCommit rev profile.roots profile.cacheUrl work headSp headTc headPkgs
+      IO.FS.writeFile (work / "base.idx") c.index.render
+      say s!"the base: commit {c.commit}, {c.index.entries.size} modules, {c.index.toolchain}; \
+        Cache's archive names computed for both sides in {secs c.msNames}, and the head's hashes \
+        of the {c.index.entries.size - c.fetched} named alike read in {secs c.msHead}"
+      say s!"{c.fetched} of the base's archives named otherwise than the head's, {mb c.bytes}: \
+        {c.fromCache} from the cache's directory, {c.downloaded} downloaded, in \
+        {secs c.msFetch}; unpacked in {secs c.msUnpack} and hashed in {secs c.msHash}, and the \
+        {c.kept} whose files differ from the head's kept; the index: {work / "base.idx"}"
+      pure (c.index, some (work / "base"))
+    | _, _, _ => throw <| .userError "one of --base-commit, --base-index and --base-dir is needed"
   IO.ofExcept <| checkSides base headTc headPkgs
   let (sel, tSel) ← timed <| select base headSp
   -- The summary, as `baseview.py list` printed it.
@@ -252,6 +271,15 @@ def compare (opts : Array (String × String)) : IO Compared := do
   say s!"{delta.items.size} items in {delta.classes.size} classes, analysed in {secs tAnalyse}"
   return { profile, base := baseSide, head := headSide, selected := sel, delta }
 
+/-- What is wrong with the options that name the base, if anything. -/
+def baseUsage (opts : Array (String × String)) : Option String :=
+  let index := (opt? opts "--base-index").isSome
+  let dir := (opt? opts "--base-dir").isSome
+  if index && dir then some "takes one of --base-index and --base-dir"
+  else if !index && !dir && (opt? opts "--base-commit").isNone then
+    some "needs --base-commit, --base-index or --base-dir"
+  else none
+
 def runOpts : List String :=
   ["--base-index", "--base-dir", "--profile", "--work", "--changed", "--base-commit"]
 
@@ -260,8 +288,7 @@ def run (args : List String) : IO UInt32 := do
     | .ok r => pure r
     | .error e => return ← badUsage e
   unless ws.isEmpty do return ← badUsage s!"run takes no {ws[0]!}"
-  if (opt? opts "--base-index").isSome == (opt? opts "--base-dir").isSome then
-    return ← badUsage "run needs one of --base-index and --base-dir"
+  if let some e := baseUsage opts then return ← badUsage s!"run {e}"
   let c ← compare opts
   let json := c.delta.toJ.render
   match opt? opts "--out" with
@@ -303,8 +330,7 @@ def explain (args : List String) : IO UInt32 := do
     | .ok r => pure r
     | .error e => return ← badUsage e
   let #[name] := ws | badUsage "explain takes one NAME"
-  if (opt? opts "--base-index").isSome == (opt? opts "--base-dir").isSome then
-    return ← badUsage "explain needs one of --base-index and --base-dir"
+  if let some e := baseUsage opts then return ← badUsage s!"explain {e}"
   let c ← compare opts
   let d := c.delta
   let (b, onBase) ← describe c c.base name

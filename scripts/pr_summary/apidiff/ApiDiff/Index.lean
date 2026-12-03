@@ -168,10 +168,11 @@ files. -/
 def moduleHashes (olean : FilePath) : IO (Array (Option String)) :=
   (List.range oleanParts.size).toArray.mapM (lakeHash <| partFile olean ·)
 
-/-- A lookup of modules' `.olean`s on `sp`, as the import finds them: under the first entry that
-has a directory or an `.olean` named for the module's root, found once per root. `none` if the
-file is not there. Lean's own `findWithExt` changed at v4.36.0, so the package has its own. -/
-def oleanFinder (sp : Lean.SearchPath) : IO (Name → IO (Option FilePath)) := do
+/-- A lookup of modules' files with extension `ext` on `sp`, as the import finds `.olean`s: under
+the first entry that has a directory or a file with `ext` named for the module's root, found once
+per root. `none` if the file is not there. Lean's own `findWithExt` changed at v4.36.0, so the
+package has its own. -/
+def moduleFinder (sp : Lean.SearchPath) (ext : String) : IO (Name → IO (Option FilePath)) := do
   let cache ← IO.mkRef ({} : Std.HashMap Name (Option FilePath))
   return fun mod => do
     let r := mod.getRoot
@@ -180,19 +181,24 @@ def oleanFinder (sp : Lean.SearchPath) : IO (Name → IO (Option FilePath)) := d
       | none => do
         let pkg := r.toString (escape := false)
         let root ← sp.findM? fun p =>
-          (p / pkg).isDir <||> ((p / pkg).addExtension "olean").pathExists
+          (p / pkg).isDir <||> ((p / pkg).addExtension ext).pathExists
         cache.modify (·.insert r root)
         pure root
     let some root := root | return none
-    let f := modToFilePath root mod "olean"
+    let f := modToFilePath root mod ext
     return if ← f.pathExists then some f else none
 
-/-- `lean-toolchain` and each dependency's revision in `lake-manifest.json`, in `dir`. -/
-def readProject (dir : FilePath) : IO (String × Array (String × String)) := do
-  let tc := trimWs (← IO.FS.readFile (dir / "lean-toolchain"))
-  let src ← IO.FS.readFile (dir / "lake-manifest.json")
-  let pkgs ← IO.ofExcept do
-    let j ← Json.parse src
+/-- A lookup of modules' `.olean`s on `sp`, as the import finds them (`moduleFinder`). -/
+def oleanFinder (sp : Lean.SearchPath) : IO (Name → IO (Option FilePath)) :=
+  moduleFinder sp "olean"
+
+/-- The toolchain, from `lean-toolchain`'s contents, and each dependency's revision, from
+`lake-manifest.json`'s, sorted by name. `dir` says where they are, for the errors. -/
+def parseProject (dir : String) (toolchain manifest : String) :
+    IO (String × Array (String × String)) := do
+  let tc := trimWs toolchain
+  let parsed : Except String (Array (String × String)) := do
+    let j ← Json.parse manifest
     let ps ← j.getObjValAs? (Array Json) "packages"
     ps.mapM fun p => do
       let n ← p.getObjValAs? String "name"
@@ -200,9 +206,15 @@ def readProject (dir : FilePath) : IO (String × Array (String × String)) := do
       let r := (p.getObjValAs? String "rev").toOption.getD
         s!"dir:{(p.getObjValAs? String "dir").toOption.getD "?"}"
       return (n, r)
+  let pkgs ← IO.ofExcept <| parsed.mapError (s!"{dir}lake-manifest.json: " ++ ·)
   unless noSpace tc do
-    throw <| .userError s!"{dir / "lean-toolchain"}: not a toolchain"
+    throw <| .userError s!"{dir}lean-toolchain: not a toolchain"
   return (tc, pkgs.qsort (·.1 < ·.1))
+
+/-- `lean-toolchain` and each dependency's revision in `lake-manifest.json`, in `dir`. -/
+def readProject (dir : FilePath) : IO (String × Array (String × String)) := do
+  parseProject (if dir == "." then "" else s!"{dir}/") (← IO.FS.readFile (dir / "lean-toolchain"))
+    (← IO.FS.readFile (dir / "lake-manifest.json"))
 
 /-- `cache lookup`'s output: each module and the name of its archive. Lines that are not
 `MODULE: PATH/NAME.ltar`, such as its comments, are passed over. -/
