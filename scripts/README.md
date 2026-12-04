@@ -137,8 +137,8 @@ runs while a module elaborates can then change the build outputs of that module 
 - `make-sysroot.sh` creates a Lean sysroot whose `bin/lean` is the shim. Lake uses it when
   `LAKE_OVERRIDE_LEAN=true` and `LEAN` points at that `bin/lean`.
 - `read-paths.py` prints the paths `lean` can read: the toolchain, the build outputs, the
-  library sources, and the `embedded` and `read` paths in the checkout's
-  `external-inputs.json`. A checkout that has no `read` field is readable as a whole.
+  library sources, and the paths in the checkout's `Cache/unkeyed-inputs.json`. A checkout
+  without that file is readable as a whole.
 - `run-probe.sh` builds the small Lake project in `probe/`, in which one module tries to
   change the outputs of another. It fails unless the sandbox denies every attempt.
 
