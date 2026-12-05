@@ -71,9 +71,11 @@ def flags (it : Item) : String := "; ".intercalate (it.flagged.toList.map findin
 
 /-! ## The headline -/
 
-/-- The shape, after `Shape:`: "additions", or "mixed (removals + additions)". -/
-def shapeLabel (shape : Array String) : String :=
-  if shape.isEmpty then "no API change"
+/-- The shape, after `Shape:`: "additions", or "mixed (removals + additions)". With no change,
+"no API change" where every part of the API was compared (`wholeApi`), and "no change found"
+where not, since the headline then says what was compared. -/
+def shapeLabel (shape : Array String) (wholeApi : Bool) : String :=
+  if shape.isEmpty then (if wholeApi then "no API change" else "no change found")
   else if shape.size == 1 then shape[0]!
   else s!"mixed ({" + ".intercalate shape.toList})"
 

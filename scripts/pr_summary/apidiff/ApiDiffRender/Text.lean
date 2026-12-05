@@ -37,7 +37,7 @@ def renderText (v : View) (everything : Bool := false) : String := Id.run do
   let c := v.counts
   let mut out : Array String := #[
     s!"base: {c.base} declarations; head: {c.head} (+{c.added} new, −{c.removed} removed)",
-    s!"Shape: {shapeLabel v.shape}. {headline v}"]
+    s!"Shape: {shapeLabel v.shape v.wholeApi}. {headline v}"]
   for (side, files) in v.dropped do
     for (file, why) in files do
       out := out.push s!"Left out of the {side}: {file}, since {why}."

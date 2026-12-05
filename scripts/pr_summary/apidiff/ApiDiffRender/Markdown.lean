@@ -21,7 +21,7 @@ private def body (v : View) (sha : Option String) (layout : Layout) (loc : Optio
   let stamp := match sha with
     | some s => s!" (commit `{String.ofList (s.toList.take 7)}`)."
     | none => "."
-  let shape := shapeLabel (v.shape.map (esc ·))
+  let shape := shapeLabel (v.shape.map (esc ·)) v.wholeApi
   let mut out : Array String := #[
     "#### Declarations diff (Lean)", "",
     "> ✅ **Lean-aware diff** — post-build, computed from the Lean environment" ++ stamp, "",

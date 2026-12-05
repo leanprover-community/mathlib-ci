@@ -119,6 +119,10 @@ def View.flagged (v : View) : Array Item := v.items.filter fun it => !it.flagged
 def View.compared (v : View) (what : String) : Bool :=
   v.coverage.any fun c => c.what == what && c.compared
 
+/-- Whether every part of the API in the coverage was compared. -/
+def View.wholeApi (v : View) : Bool :=
+  v.coverage.all fun c => !c.api || c.compared
+
 /-- Where a declaration is listed: where it is now, or where it was if it is gone. -/
 def View.moduleOf (v : View) (name : String) : String :=
   ((v.locations.get? name).bind (·.m)).getD ""
