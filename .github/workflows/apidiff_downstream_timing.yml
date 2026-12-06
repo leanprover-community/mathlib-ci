@@ -1,0 +1,150 @@
+name: apidiff downstream timing (not for merging)
+
+# Timing only, on the branch `ci-dev/api-downstream-timing`: step 8's probe 3 (`PLAN.md` on
+# `prototype/api-fingerprint`). The tool (`scripts/pr_summary/apidiff`, at 319518b) on Carleson
+# (fpvandoorn/carleson), a public project downstream of Mathlib, as the project's PR's CI would
+# run it: the head built with Mathlib's oleans from Cache, then the base built in a worktree of
+# the head's clone that shares its packages and starts from a copy of its build, and `apidiff run
+# --base-dir` on it. `repoProbe/downstream.py` is the prototype's
+# `experiments/api-fingerprint/repoProbe/downstream.py`. Two cases, both on Mathlib d888143 at
+# v4.36.0-rc1, each run twice:
+#
+# * narrow: #700, cda88b7 against its parent 67e67bf: 2 modules changed, 31 of 128 at or
+#   downstream of them;
+# * wide: #695, 09d6cde against its parent 8388b77: 5 modules changed, 84 of 128.
+#
+# For each: `cache get`, the head's build, the base's worktree, copy and build, the tool's build,
+# and `apidiff run`'s wall time and peak RSS, alone and with `--all-modules`.
+
+on:
+  push:
+    branches: ['ci-dev/api-downstream-timing']
+
+permissions:
+  contents: read
+
+jobs:
+  timing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [narrow, wide]
+        run: [1, 2]
+        include:
+          - case: narrow
+            head: cda88b755539ed32a86b5af7de69cd04f80750e0 # #700
+            base: 67e67bf1f7b5a171a8bcb07b40669363a47e5e2c
+          - case: wide
+            head: 09d6cde1ae34d377d8247e93caaa720ecfbb636e # #695
+            base: 8388b77e2609f0265065059bda81174f6267bc3e
+    steps:
+      - name: Checkout mathlib-ci (this branch)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ci
+
+      - name: Checkout Carleson at the head, with its history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: fpvandoorn/carleson
+          ref: ${{ matrix.head }}
+          path: carleson
+          fetch-depth: 0
+
+      - name: Configure Lean
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+          lake-package-directory: carleson
+
+      - name: The machine, with disk freed
+        run: |
+          nproc
+          lscpu | grep -E 'Model name|^CPU\(s\)|Thread|MHz' || true
+          free -m
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h .
+
+      - name: The head, as the project's CI builds it
+        working-directory: carleson
+        run: |
+          since() { awk -v s="$1" -v e="$(date +%s.%N)" 'BEGIN { printf "%.2f", e - s }'; }
+          start=$(date +%s.%N)
+          lake exe cache get > ../cache-get.log 2>&1
+          echo "cache get: $(since "$start") s" | tee ../head.txt
+          tail -2 ../cache-get.log
+          start=$(date +%s.%N)
+          lake build Carleson > ../head-build.log 2>&1
+          echo "head build: $(since "$start") s" | tee -a ../head.txt
+          tail -2 ../head-build.log
+          du -sm .lake/build .lake/packages | tee -a ../head.txt
+          df -h . | tail -1
+
+      - name: The base and the tool
+        env:
+          BASE: ${{ matrix.base }}
+        run: |
+          cat > carleson.toml <<'TOML'
+          roots = ["Carleson"]
+          features = ["names"]
+
+          [cache]
+          url = "file:///nonexistent"
+          TOML
+          python3 ci/repoProbe/downstream.py run carleson "$BASE" --profile carleson.toml \
+            --work out --tool ci/scripts/pr_summary/apidiff --target Carleson
+          df -h . | tail -1
+
+      - name: Summary
+        if: always()
+        env:
+          CASE: ${{ matrix.case }}
+          RUN: ${{ matrix.run }}
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, os
+          from pathlib import Path
+
+          head = Path("head.txt").read_text() if Path("head.txt").exists() else ""
+          p = Path("out/summary.json")
+          print(f"### {os.environ['CASE']}, run {os.environ['RUN']}\n")
+          print("```\n" + head + "```\n")
+          if p.exists():
+              s = json.loads(p.read_text())
+              print("| step | wall | peak RSS |")
+              print("|---|---|---|")
+              print(f"| the base's worktree | {s.get('worktree_s')} s | |")
+              print(f"| the head's build copied, {s.get('build_dir_mb')} MB | {s.get('copy_s')} s | |")
+              print(f"| the base's build: {s.get('base_build')} | {s.get('base_build_s')} s | |")
+              print(f"| the tool's build | {s.get('tool_build_s')} s | |")
+              for k in ("run", "all"):
+                  r = s.get(k)
+                  if r:
+                      print(f"| apidiff run{' --all-modules' if k == 'all' else ''}, exit {r['exit']} "
+                            f"| {r['s']} s | {r['rss_gb']} GB |")
+              print(f"\nselected {s.get('selected')}: {s.get('selected_why')}; "
+                    f"--all-modules wrote the same delta: {s.get('all_same_delta')}\n")
+              print("```\n" + "\n".join(s.get("run", {}).get("log", [])) + "\n```")
+          PY
+          if [ "$RUN" = 1 ] && [ -f out/delta.md ]; then cat out/delta.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Upload the results
+        if: always() && matrix.run == 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: downstream-${{ matrix.case }}
+          path: |
+            head.txt
+            cache-get.log
+            head-build.log
+            out/summary.json
+            out/*.log
+            out/*.delta.json
+            out/delta.md
+            out/changed.txt
+            out/run/selection.tsv
+          retention-days: 7
