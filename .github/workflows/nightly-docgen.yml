@@ -49,8 +49,13 @@ jobs:
           # The bump branch's CI uploads its oleans to the `forks` container under the commit.
           # A checkout of mathlib4 reads only `master` by default.
           MATHLIB_CACHE_FROM: master,forks
+          # `MATHLIB_CACHE_GET_URL` overrides `MATHLIB_CACHE_FROM`. From v1.7.0, lean-action sets
+          # it to the `master` URL when the variable is unset. An empty value makes lean-action unset it.
+          MATHLIB_CACHE_GET_URL: ''
         with:
           use-mathlib-cache: true
+          # The Mathlib cache supplies the oleans, so a GitHub cache of `.lake` adds no value.
+          use-github-cache: false
           # Mathlib's CI runs the tests and the linters on the bump branch. The docs need only the build.
           test: false
           lint: false
