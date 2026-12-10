@@ -69,6 +69,15 @@ def test_refuses_a_symbolic_link_as_an_output(sandbox) -> None:
     assert not os.path.lexists(sandbox.out / "Foo.olean.server")
 
 
+def test_reads_no_output_through_a_replaced_directory(sandbox) -> None:
+    other = sandbox.root / "other"
+    other.mkdir()
+    (other / "Foo.olean").write_text("a file that lean cannot read\n")
+    result = _compile(sandbox, FAKE_LEAN_MODE="symlink-dir", FAKE_LEAN_OTHER_DIR=str(other))
+    assert result.returncode == 0, result.stderr
+    assert (sandbox.out / "Foo.olean").read_text() == "-o from Probe/Foo.lean\n"
+
+
 def test_fails_without_read_paths(sandbox) -> None:
     result = _compile(sandbox, MODULE_SANDBOX_READ_PATHS="")
     assert result.returncode == 98

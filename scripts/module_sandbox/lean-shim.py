@@ -45,9 +45,12 @@ def landrun_command(landrun, read_paths, priv, command):
 
 
 def redirect_outputs(argv, priv):
-    """Point each output flag at the scratch directory.
+    """Point each output flag at a subdirectory of the scratch directory.
 
-    Returns the new arguments and the (scratch path, destination) pairs to install.
+    Returns the new arguments and the outputs to install. An output is a descriptor
+    of its subdirectory, its file name there, and its destination. `lean` can replace
+    the subdirectory with a symbolic link. The descriptor is open before `lean`
+    starts, so `install` reads from the directory that this function made.
     The sandbox is the enforcement: an output path that this function does not
     redirect is read-only for `lean`.
     """
@@ -59,14 +62,15 @@ def redirect_outputs(argv, priv):
             dst = argv[i + 1]
             sub = os.path.join(priv, arg[1:])
             os.mkdir(sub)
+            sub_fd = os.open(sub, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
             base = os.path.basename(dst)
             args += [arg, os.path.join(sub, base)]
-            outputs.append((os.path.join(sub, base), dst))
+            outputs.append((sub_fd, base, dst))
             if arg == "-o" and base.endswith(".olean"):
                 # `lean` derives these files from the `-o` path.
                 stem, dst_dir = base[: -len(".olean")], os.path.dirname(dst)
                 for name in (base + ".server", base + ".private", stem + ".ir", stem + ".ir.sig"):
-                    outputs.append((os.path.join(sub, name), os.path.join(dst_dir, name)))
+                    outputs.append((sub_fd, name, os.path.join(dst_dir, name)))
             i += 2
         else:
             args.append(arg)
@@ -74,14 +78,14 @@ def redirect_outputs(argv, priv):
     return args, outputs
 
 
-def install(src, dst):
-    """Copy one output to its destination.
+def install(sub_fd, name, dst):
+    """Copy the output `name` in the directory `sub_fd` to its destination.
 
     The copy has a new inode, so a process that stays alive in the sandbox cannot
     change the installed file through a hard link or an open file descriptor.
     """
     try:
-        fd = os.open(src, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=sub_fd)
     except FileNotFoundError:
         return
     except OSError as e:
@@ -89,7 +93,7 @@ def install(src, dst):
             raise
         fd = None
     if fd is None or not stat.S_ISREG(os.fstat(fd).st_mode):
-        sys.stderr.write(f"module-sandbox: output is not a regular file: {os.path.basename(src)}\n")
+        sys.stderr.write(f"module-sandbox: output is not a regular file: {name}\n")
         sys.exit(EXIT_BAD_OUTPUT)
     tmp = os.path.join(os.path.dirname(dst), f".module-sandbox.{os.getpid()}.{os.path.basename(dst)}")
     with os.fdopen(fd, "rb") as fsrc, open(tmp, "wb") as fdst:
@@ -134,8 +138,8 @@ def main():
                 break
             except InterruptedError:
                 continue
-        for src, dst in outputs:
-            install(src, dst)
+        for sub_fd, name, dst in outputs:
+            install(sub_fd, name, dst)
         return os.waitstatus_to_exitcode(status) if os.WIFEXITED(status) else 128 + os.WTERMSIG(status)
     finally:
         shutil.rmtree(priv, ignore_errors=True)

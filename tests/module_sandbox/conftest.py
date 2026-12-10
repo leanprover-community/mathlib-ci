@@ -19,7 +19,8 @@ SCRIPTS = Path(__file__).resolve().parents[2] / "scripts" / "module_sandbox"
 
 # Writes each output that the arguments name, as `lean` does. FAKE_LEAN_MODE selects a
 # failure: `fail` exits with code 3 after it writes, `symlink` leaves a symbolic link in
-# place of a derived output.
+# place of a derived output, `symlink-dir` replaces the directory of the `-o` output
+# with a symbolic link to FAKE_LEAN_OTHER_DIR.
 FAKE_LEAN = r"""#!/usr/bin/env python3
 import os, sys
 args = sys.argv[1:]
@@ -37,6 +38,10 @@ for i, arg in enumerate(args):
             else:
                 with open(derived, "w") as f:
                     f.write("server\n")
+        if arg == "-o" and mode == "symlink-dir":
+            directory = os.path.dirname(args[i + 1])
+            os.rename(directory, directory + ".moved")
+            os.symlink(os.environ["FAKE_LEAN_OTHER_DIR"], directory)
 sys.exit(3 if mode == "fail" else 0)
 """
 
