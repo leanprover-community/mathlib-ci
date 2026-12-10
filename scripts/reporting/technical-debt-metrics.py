@@ -206,7 +206,7 @@ def pr_summary_table(level, diffs):
         return f"No changes to {level} technical debt."
     else:
         table = markdown_table(["Current number", "Change", f"Type ({level})"], "rcl", ((new, diff, key) for key, (new, diff) in diffs.items()))
-        return f"<details><summary>{change} in {level} tech debt: (relative, absolute) = ({average:4.2f}, {weight:4.2f})</summary>\n\n{table}\n</details>"
+        return f"<details><summary>{change} in {level} tech debt: (relative, absolute) = ({average:4.2f}, {absWeight:4.2f})</summary>\n\n{table}\n</details>"
 
 def footer(curr_commit, ref_commit):
     base_url = 'https://github.com/leanprover-community/mathlib4/commit'
@@ -250,8 +250,8 @@ This script lives in the [`mathlib-ci`](https://github.com/leanprover-community/
 git clone https://github.com/leanprover-community/mathlib-ci.git ../mathlib-ci
 ../mathlib-ci/scripts/reporting/technical-debt-metrics.py pr_summary
 ```
+* The `absolute` value is the sum of differences reported overall.
 * The `relative` value is the weighted *sum* of the differences with weight given by the *inverse* of the current value of the statistic.
-* The `absolute` value is the `relative` value divided by the total sum of the inverses of the current values (i.e. the weighted *average* of the differences).
 '''
     else:
         return zulip_report(strong_tech_debt, weak_tech_debt, deprecated_files) + footer(curr_commit, ref_commit)
