@@ -119,6 +119,7 @@ def count_tech_debt():
         "disabled deprecation lints": count_grep("set_option linter.deprecated false", excludes=["Mathlib/Deprecated"]), # The scripts folder is counted too, here!
         "documentation nolints entries": count_grep("docBlame", includes=['scripts/nolints.json'], excludes=[]),
         "misnamed declarations: definition names with an underscore": count_grep("defsWithUnderscore", includes=['scripts/nolints.json'], excludes=[]),
+        "misnamed declarations: name components not matching its type": count_grep("nameComponents", includes=['scripts/nolints.json'], excludes=[]),
         "undocumented tactics": count_grep("tacticDocs", includes=['scripts/nolints.json'], excludes=[]),
         "exceptions for the docPrime linter": line_count('scripts/nolints_prime_decls.txt'),
         "porting notes": count_grep("Porting note", case_sensitive=False),
