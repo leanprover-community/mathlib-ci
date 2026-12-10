@@ -27,41 +27,13 @@ jobs:
     - name: Checkout mathlib-ci
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
+    # The chosen commit has a successful build, so a failure of this job comes from the regression linters.
     - name: Choose the Mathlib bump commit
       id: bump
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
-      run: |
-        ref=$(git ls-remote --heads "https://github.com/$TARGET_REPO.git" 'refs/heads/bump/v4.*.0' |
-          sort -V -k2 | tail -n 1 | cut -f2)
-        ref=${ref#refs/heads/}
-        if [ -z "$ref" ]; then
-          echo "::error::$TARGET_REPO has no bump/v4.*.0 branch."
-          exit 1
-        fi
-
-        # Use the newest pushed commit with a successful build, so that a failure comes from the regression linters.
-        shas=$(gh run list -R "$TARGET_REPO" --workflow build.yml --branch "$ref" --event push \
-          --limit 10 --json headSha --jq '.[].headSha')
-        if [ -z "$shas" ]; then
-          echo "::error::$TARGET_REPO has no push build on $ref."
-          exit 1
-        fi
-        for sha in $shas; do
-          # A commit can have several `ci / Build` runs, for example when it is also on master.
-          # They build the same tree, so one success is enough.
-          conclusions=$(gh api "repos/$TARGET_REPO/commits/$sha/check-runs?check_name=ci%20%2F%20Build" \
-            --jq '[.check_runs[].conclusion] | if any(. == "success") then "success" else join(",") end')
-          echo "$sha: ${conclusions:-no build}"
-          if [ "$conclusions" = success ]; then
-            echo "Testing $ref@$sha"
-            echo "sha=$sha" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-        done
-        echo "::error::No recent commit on $ref has a successful build."
-        exit 1
+      run: ./scripts/reporting/choose_bump_commit.sh >> "$GITHUB_OUTPUT"
 
     - name: Checkout the Mathlib bump commit
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -125,6 +97,8 @@ jobs:
 
     - name: Prepare Zulip report
       id: zulip-report
+      env:
+        DESCRIPTION: ${{ steps.bump.outputs.description }}
       run: |
         WORKFLOW="${{ github.workflow }}" \
         TARGET_SHA="${{ steps.bump.outputs.sha }}" \

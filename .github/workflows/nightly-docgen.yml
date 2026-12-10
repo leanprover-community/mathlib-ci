@@ -27,41 +27,13 @@ jobs:
         with:
           path: ci-tools
 
+      # The chosen commit has a successful build, so the cache has its oleans.
       - name: Choose the Mathlib bump commit
         id: bump
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          ref=$(git ls-remote --heads "https://github.com/$TARGET_REPO.git" 'refs/heads/bump/v4.*.0' |
-            sort -V -k2 | tail -n 1 | cut -f2)
-          ref=${ref#refs/heads/}
-          if [ -z "$ref" ]; then
-            echo "::error::$TARGET_REPO has no bump/v4.*.0 branch."
-            exit 1
-          fi
-
-          # Use the newest pushed commit with a successful build. Its CI uploads the oleans after the build.
-          shas=$(gh run list -R "$TARGET_REPO" --workflow build.yml --branch "$ref" --event push \
-            --limit 10 --json headSha --jq '.[].headSha')
-          if [ -z "$shas" ]; then
-            echo "::error::$TARGET_REPO has no push build on $ref."
-            exit 1
-          fi
-          for sha in $shas; do
-            # A commit can have several `ci / Build` runs, for example when it is also on master.
-            # They build the same tree, so one success is enough.
-            conclusions=$(gh api "repos/$TARGET_REPO/commits/$sha/check-runs?check_name=ci%20%2F%20Build" \
-              --jq '[.check_runs[].conclusion] | if any(. == "success") then "success" else join(",") end')
-            echo "$sha: ${conclusions:-no build}"
-            if [ "$conclusions" = success ]; then
-              echo "Testing $ref@$sha"
-              echo "sha=$sha" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-          done
-          echo "::error::No recent commit on $ref has a successful build."
-          exit 1
+        run: ./ci-tools/scripts/reporting/choose_bump_commit.sh >> "$GITHUB_OUTPUT"
 
       - name: Checkout the Mathlib bump commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -155,12 +127,14 @@ jobs:
       - name: Prepare Zulip report
         id: zulip-report
         if: always() && steps.bump.outcome == 'success'
+        env:
+          BUMP_DESCRIPTION: ${{ steps.bump.outputs.description }}
         run: |
           mathlib_toolchain=$(cat "$TARGET_PATH/lean-toolchain" 2>/dev/null || printf 'unavailable')
           docgen_toolchain=$(cat "$TARGET_PATH/.lake/packages/doc-gen4/lean-toolchain" 2>/dev/null || printf 'unavailable')
           # shellcheck disable=SC2016 # The backticks are literal Markdown.
-          description=$(printf 'Toolchains: Mathlib (used for this build) `%s`; doc-gen4 (declared) `%s`.' \
-            "$mathlib_toolchain" "$docgen_toolchain")
+          description=$(printf '%s\nToolchains: Mathlib (used for this build) `%s`; doc-gen4 (declared) `%s`.' \
+            "$BUMP_DESCRIPTION" "$mathlib_toolchain" "$docgen_toolchain")
 
           # Process output for posting to Zulip
           DESCRIPTION="$description" \
