@@ -15,6 +15,7 @@ BASE_BRANCH = "master"
 BRANCH_REVS = frozenset({"main", "master"})
 NIGHTLY_REVS = frozenset({"nightly-testing"})  # Allowed only when lean-toolchain is a nightly.
 NIGHTLY_TOOLCHAIN = "leanprover/lean4:nightly-"
+BUMP_REV = re.compile(r"bump/v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?(\+[a-zA-Z0-9.-]+)?")
 TAG_REV = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?(\+[a-zA-Z0-9.-]+)?")
 REPOSITORY_URL = re.compile(r"https://github\.com/((?:leanprover|leanprover-community)/[A-Za-z0-9._-]+)")
 FULL_SHA = re.compile(r"[0-9a-f]{40}")
@@ -98,10 +99,10 @@ def check_fields(dep: Dependency, branches: frozenset[str]) -> list[Finding]:
     `branches` are the allowed branches for `inputRev`.
     """
     findings = []
-    if not (dep.input_rev in branches or matches(TAG_REV, dep.input_rev)):
+    if not (dep.input_rev in branches or matches(BUMP_REV, dep.input_rev) or matches(TAG_REV, dep.input_rev)):
         names = ", ".join(f"`{branch}`" for branch in sorted(branches))
-        notes = [f"Note: Mathlib can merge only {names} or a version tag such as `v4.25.0` or `v4.25.0-rc1`."]
-        if dep.input_rev in NIGHTLY_REVS:
+        notes = [f"Note: Mathlib can merge only {names}, a version tag such as `v4.25.0` or `v4.25.0-rc1`."]
+        if dep.input_rev in NIGHTLY_REVS or matches(BUMP_REV, dep.input_rev):
             notes.append(f"Note: Mathlib can merge `{dep.input_rev}` only when {TOOLCHAIN_FILE} is a nightly.")
         findings.append(Finding(
             UNMERGEABLE,

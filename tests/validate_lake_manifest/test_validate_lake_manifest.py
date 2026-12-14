@@ -61,6 +61,11 @@ def test_nightly_toolchain_allows_nightly_testing(run):
         1, [("error", "Dependency pin is not on branch nightly-testing"), INVALID])
 
 
+def test_nightly_toolchain_allows_bump_branch(run):
+    on_branch = manifest(package(input_rev="bump/v4.38.0", rev=NEW))
+    assert run(FakeGitHub(head=on_branch, base=BASE, toolchain=NIGHTLY_TOOLCHAIN), "--strict") == (0, [])
+
+
 def test_toolchain_is_read_only_for_nightly_testing(run):
     assert run(FakeGitHub(head=NEWER, base=BASE, toolchain=404), "--strict") == (0, [])
 
