@@ -64,7 +64,8 @@ def test_nightly_toolchain_allows_nightly_testing(run):
 def test_nightly_toolchain_allows_bump_branch(run):
     on_branch = manifest(package(input_rev="bump/v4.38.0", rev=NEW))
     assert run(FakeGitHub(head=on_branch, base=BASE, toolchain=NIGHTLY_TOOLCHAIN), "--strict") == (0, [])
-
+    assert run(FakeGitHub(head=on_branch, base=BASE), "--strict") == (
+        1, [("error", "Invalid dependency inputRev"), INVALID])
 
 def test_toolchain_is_read_only_for_nightly_testing(run):
     assert run(FakeGitHub(head=NEWER, base=BASE, toolchain=404), "--strict") == (0, [])

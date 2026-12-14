@@ -92,18 +92,24 @@ def require_hint(dep: Dependency) -> str:
     where = "the dependency that requires it" if dep.inherited else "lakefile.lean"
     return f"Hint: Fix the `require` for `{dep.name}` in {where}, then run {lake_update(dep)}."
 
+def is_nightly(branch: str) -> bool:
+    """Does this branch name refer to one used for Lean nightly adaptations?"""
+    return branch in NIGHTLY_REVS or matches(BUMP_REV, branch)
 
-def check_fields(dep: Dependency, branches: frozenset[str]) -> list[Finding]:
+def check_fields(dep: Dependency, nightly: bool) -> list[Finding]:
     """The findings for `inputRev`, `url` and the pin of one dependency.
 
-    `branches` are the allowed branches for `inputRev`.
+    `nightly` is set to true if we allow for Lean nightly adaptation branches.
     """
     findings = []
-    if not (dep.input_rev in branches or matches(BUMP_REV, dep.input_rev) or matches(TAG_REV, dep.input_rev)):
-        names = ", ".join(f"`{branch}`" for branch in sorted(branches))
-        notes = [f"Note: Mathlib can merge only {names}, a version tag such as `v4.25.0` or `v4.25.0-rc1`."]
-        if dep.input_rev in NIGHTLY_REVS or matches(BUMP_REV, dep.input_rev):
-            notes.append(f"Note: Mathlib can merge `{dep.input_rev}` only when {TOOLCHAIN_FILE} is a nightly.")
+    if not (dep.input_rev in BRANCH_REVS or (nightly and is_nightly(dep.input_rev)) or matches(TAG_REV, dep.input_rev)):
+        names = ", ".join(f"`{branch}`" for branch in sorted(BRANCH_REVS))
+        if nightly:
+            notes = [f"Note: Mathlib can merge only {names}, Lean nightly adaptation branches, or a version tag such as `v4.25.0` or `v4.25.0-rc1`."]
+        else:
+            notes = [f"Note: Mathlib can merge only {names} or a version tag such as `v4.25.0` or `v4.25.0-rc1`."]
+            if is_nightly(dep.input_rev):
+                notes.append(f"Note: Mathlib can merge `{dep.input_rev}` only when {TOOLCHAIN_FILE} is a nightly.")
         findings.append(Finding(
             UNMERGEABLE,
             "Invalid dependency inputRev",
@@ -178,8 +184,8 @@ def validate(github, repository: str, ref: str) -> list[Finding]:
     findings: list[Finding] = []
     valid: list[Dependency] = []
     deps = parse(github.read_file(repository, FILE, ref))
-    branches = BRANCH_REVS
-    if any(dep.input_rev in NIGHTLY_REVS for dep in deps):
+    nightly = False
+    if any(is_nightly(dep.input_rev) for dep in deps):
         try:
             nightly = github.read_file(repository, TOOLCHAIN_FILE, ref).startswith(NIGHTLY_TOOLCHAIN)
         except (ApiError, ValueError) as error:
@@ -191,10 +197,8 @@ def validate(github, repository: str, ref: str) -> list[Finding]:
                 f"CI could not read {TOOLCHAIN_FILE}: {error}",
                 ("Hint: Re-run the job.",),
             ))
-        if nightly:
-            branches = BRANCH_REVS | NIGHTLY_REVS
     for dep in deps:
-        problems = check_fields(dep, branches)
+        problems = check_fields(dep, nightly=nightly)
         findings += problems
         if not problems:
             valid.append(dep)
