@@ -2,7 +2,7 @@
 """Predict the size of a mathlib4 build for the route job in build_template.yml.
 
 Count changed Mathlib modules and their transitive importers. If the merge
-base has no graph, use the nearest earlier graph. Include intervening changes
+base has no graph, try recent ancestor builds. Include intervening changes
 unless the merge base's Build job succeeded. On error, keep the usual runner.
 """
 
@@ -18,6 +18,7 @@ from collections import defaultdict
 LARGE_MODULES = 2000
 COMPARE_FILE_LIMIT = 300
 ANCESTORS = 50
+MASTER_RUNS = "actions/workflows/build.yml/runs?branch=master&event=push"
 REBUILD_ALL = {"lakefile.lean", "lake-manifest.json", "lean-toolchain"}
 
 
@@ -31,7 +32,8 @@ def get(path):
 
 def compare(base):
     """Return the merge base, changed modules, and any reason to skip counting."""
-    diff = get(f"compare/{base}...{os.environ['HEAD_SHA']}")
+    # The first page lists all changed files (up to 300). We don't need the commit list.
+    diff = get(f"compare/{base}...{os.environ['HEAD_SHA']}?per_page=1")
     files = diff.get("files", [])
     paths = {f["filename"] for f in files}
     paths.update(f["previous_filename"] for f in files if "previous_filename" in f)
@@ -51,18 +53,25 @@ def compare(base):
     return diff["merge_base_commit"]["sha"], modules, reason
 
 
-def master_build(sha):
-    """Return the master push run and its graph URL. Either can be missing."""
-    path = f"actions/workflows/build.yml/runs?branch=master&event=push&head_sha={sha}"
-    runs = get(path)["workflow_runs"]
-    if not runs:
-        return None, None
-    run = runs[0]["id"]
+def graph_url(run):
     artifacts = get(f"actions/runs/{run}/artifacts?name=import-graph-dot")["artifacts"]
-    for artifact in artifacts:
-        if not artifact["expired"]:
-            return run, artifact["archive_download_url"]
-    return run, None
+    return next((a["archive_download_url"] for a in artifacts if not a["expired"]), None)
+
+
+def older_graph(base):
+    # Only the last commit of a Bors batch gets a master build. List the runs
+    # once, then match by SHA in ancestry order, not by the time the runs started.
+    commits = get(f"commits?sha={base}&per_page={ANCESTORS + 1}")
+    start = commits[-1]["commit"]["committer"]["date"][:10]
+    end = commits[0]["commit"]["committer"]["date"][:10]
+    runs = get(f"{MASTER_RUNS}&created={start}..{end}&per_page=100&exclude_pull_requests=true")
+    by_sha = {run["head_sha"]: run["id"] for run in runs["workflow_runs"]}
+    # Bound the number of artifact requests even before graph uploads roll out.
+    candidates = [c["sha"] for c in commits[1:] if c["sha"] in by_sha]
+    for sha in candidates[:2]:
+        if url := graph_url(by_sha[sha]):
+            return sha, url
+    return None, None
 
 
 def build_succeeded(run):
@@ -97,19 +106,18 @@ def predict():
         return True, None, reason
 
     graph = base
-    run, url = master_build(base)
+    runs = get(f"{MASTER_RUNS}&head_sha={base}")["workflow_runs"]
+    run = runs[0] if runs else None
+    cached = run and run["conclusion"] == "success"
+    if cached and not modules:
+        return False, 0, "no Mathlib modules changed"
+    url = graph_url(run["id"]) if run else None
     if not url:
-        # Only the last commit of a Bors batch gets a master build.
-        commits = get(f"commits?sha={base}&per_page={ANCESTORS + 1}")
-        for commit in commits[1:]:
-            graph = commit["sha"]
-            _, url = master_build(graph)
-            if url:
-                break
-        else:
-            return False, None, f"no import graph at or before {base}"
+        graph, url = older_graph(base)
+        if not url:
+            return False, None, f"no recent import graph for {base}"
 
-        if not run or not build_succeeded(run):
+        if not cached and (not run or not build_succeeded(run["id"])):
             base, modules, reason = compare(graph)
             if reason:
                 return True, None, f"{reason} since {base}"

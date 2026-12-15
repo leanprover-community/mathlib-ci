@@ -11,7 +11,8 @@ from unittest.mock import patch
 
 from scripts.route import route_build as rb
 
-RUNS = "actions/workflows/build.yml/runs?branch=master&event=push&head_sha="
+RUNS = "actions/workflows/build.yml/runs?branch=master&event=push"
+HISTORY = RUNS + "&created=2026-10-20..2026-10-21&per_page=100&exclude_pull_requests=true"
 GRAPH = {"expired": False, "archive_download_url": "download"}
 DOT = b"""
   "Mathlib.A" -> "Mathlib.B";
@@ -24,12 +25,16 @@ def diff(*paths, base="base"):
     return {"merge_base_commit": {"sha": base}, "files": [{"filename": p} for p in paths]}
 
 
+def commit(sha, day):
+    return {"sha": sha, "commit": {"committer": {"date": f"2026-10-{day}T12:00:00Z"}}}
+
+
 @patch.dict(os.environ, REPO="owner/repo", HEAD_SHA="head")
 class RouteTest(unittest.TestCase):
     def setUp(self):
         self.responses = {
-            "compare/master...head": diff("Mathlib/B.lean", "docs/x.md"),
-            RUNS + "base": {"workflow_runs": [{"id": 1}]},
+            "compare/master...head?per_page=1": diff("Mathlib/B.lean", "docs/x.md"),
+            RUNS + "&head_sha=base": {"workflow_runs": [{"id": 1, "conclusion": None}]},
             "actions/runs/1/artifacts?name=import-graph-dot": {"artifacts": [GRAPH]},
         }
         self.dot = DOT
@@ -50,15 +55,15 @@ class RouteTest(unittest.TestCase):
         self.responses.update({
             "actions/runs/1/artifacts?name=import-graph-dot": {"artifacts": []},
             "actions/runs/1/jobs": {"jobs": [{"name": "ci / Build", "conclusion": conclusion}]},
-            "commits?sha=base&per_page=51": [{"sha": "base"}, {"sha": "parent"}],
-            RUNS + "parent": {"workflow_runs": [{"id": 2}]},
+            "commits?sha=base&per_page=51": [commit("base", 21), commit("parent", 20)],
+            HISTORY: {"workflow_runs": [{"id": 2, "head_sha": "parent"}]},
             "actions/runs/2/artifacts?name=import-graph-dot": {"artifacts": [GRAPH]},
         })
 
     def test_rename_and_overlapping_imports(self):
         change = diff("Mathlib/New.lean", "Mathlib/C.lean", "Mathlib.lean")
         change["files"][0]["previous_filename"] = "Mathlib/A.lean"
-        self.responses["compare/master...head"] = change
+        self.responses["compare/master...head?per_page=1"] = change
         self.assertEqual(rb.predict()[:2], (False, 5))
 
     def test_threshold(self):
@@ -66,13 +71,20 @@ class RouteTest(unittest.TestCase):
         self.assertEqual(rb.predict()[:2], (True, 2000))
 
     def test_no_modules(self):
-        self.responses["compare/master...head"] = diff("docs/x.md")
-        self.dot = None  # A download would fail.
+        self.responses["compare/master...head?per_page=1"] = diff("docs/x.md")
+        self.responses[RUNS + "&head_sha=base"]["workflow_runs"][0]["conclusion"] = "success"
+        del self.responses["actions/runs/1/artifacts?name=import-graph-dot"]
         self.assertEqual(rb.predict()[:2], (False, 0))
+
+    def test_docs_change_with_uncached_base(self):
+        self.older_graph()
+        self.responses["compare/master...head?per_page=1"] = diff("docs/x.md")
+        self.responses["compare/parent...head?per_page=1"] = diff("Mathlib/A.lean", base="parent")
+        self.assertEqual(rb.predict()[:2], (False, 4))
 
     def test_large_without_graph(self):
         for change in [diff("lean-toolchain"), diff(*(f"docs/{i}" for i in range(300)))]:
-            self.responses = {"compare/master...head": change}
+            self.responses = {"compare/master...head?per_page=1": change}
             self.assertEqual(rb.predict()[:2], (True, None))
 
     def test_cached_base(self):
@@ -81,13 +93,13 @@ class RouteTest(unittest.TestCase):
 
     def test_build_in_progress(self):
         self.older_graph()
-        self.responses["compare/parent...head"] = diff("Mathlib/A.lean", base="parent")
+        self.responses["compare/parent...head?per_page=1"] = diff("Mathlib/A.lean", base="parent")
         self.assertEqual(rb.predict()[:2], (False, 4))
 
     def test_no_build_in_bors_batch(self):
         self.older_graph()
-        self.responses[RUNS + "base"] = {"workflow_runs": []}
-        self.responses["compare/parent...head"] = diff("lakefile.lean", base="parent")
+        self.responses[RUNS + "&head_sha=base"] = {"workflow_runs": []}
+        self.responses["compare/parent...head?per_page=1"] = diff("lakefile.lean", base="parent")
         self.assertEqual(rb.predict()[:2], (True, None))
 
     def test_no_graph(self):
@@ -95,6 +107,18 @@ class RouteTest(unittest.TestCase):
         self.responses["actions/runs/2/artifacts?name=import-graph-dot"] = {
             "artifacts": [dict(GRAPH, expired=True)]
         }
+        self.assertEqual(rb.predict()[:2], (False, None))
+
+    def test_bounded_lookup(self):
+        self.older_graph()
+        commits = [commit(str(i), 20) for i in range(2, 52)]
+        self.responses["commits?sha=base&per_page=51"] = [commit("base", 21), *commits]
+        # The latest run is not an ancestor. The rest arrive out of order.
+        self.responses[HISTORY]["workflow_runs"] = [
+            {"id": i, "head_sha": str(i)} for i in range(52, 1, -1)
+        ]
+        for i in (2, 3):
+            self.responses[f"actions/runs/{i}/artifacts?name=import-graph-dot"] = {"artifacts": []}
         self.assertEqual(rb.predict()[:2], (False, None))
 
     def test_outputs(self):
