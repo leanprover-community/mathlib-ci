@@ -67,6 +67,13 @@ def test_nightly_toolchain_allows_bump_branch(run):
     assert run(FakeGitHub(head=on_branch, base=BASE), "--strict") == (
         1, [("error", "Invalid dependency inputRev"), INVALID])
 
+    # This branch name is used by Qq
+    nightly_vx_yy_zz = manifest(package(input_rev="nightly/v4.38.0", rev=NEW))
+    assert run(FakeGitHub(head=nightly_vx_yy_zz, base=BASE, toolchain=NIGHTLY_TOOLCHAIN), "--strict") == (0, [])
+    # This branch name is used by Cli
+    nightly_for_vx_yy_zz = manifest(package(input_rev="nightly-for/v4.38.0", rev=NEW))
+    assert run(FakeGitHub(head=nightly_for_vx_yy_zz, base=BASE, toolchain=NIGHTLY_TOOLCHAIN), "--strict") == (0, [])
+
 def test_toolchain_is_read_only_for_nightly_testing(run):
     assert run(FakeGitHub(head=NEWER, base=BASE, toolchain=404), "--strict") == (0, [])
 
