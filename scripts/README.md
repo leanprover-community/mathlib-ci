@@ -9,7 +9,7 @@ Layout:
 - `scripts/nightly/`: nightly branch automation scripts.
 - `scripts/zulip/`: Zulip integration scripts.
 - `scripts/verification/`: commit verification scripts.
-- `scripts/route/`: size prediction of mathlib4 build jobs, for their runner pool.
+- `scripts/route/`: predict the size of Mathlib builds.
 
 ## `pr_summary/`
 - `declarations_diff.sh`
@@ -45,9 +45,9 @@ Layout:
   `head_lib_dir` are paths to `.lake/build/lib/lean` for the base and PR builds respectively.
 
 ## `route/`
-- `route_build.py` predicts whether a build of mathlib4 is large, from the number of Mathlib
-  modules that the change rebuilds. The `build` job of `build_template.yml` picks its runner
-  label from the verdict. The docstring describes the heuristic.
+- `route_build.py` counts changed modules and their transitive importers. Mathlib CI uses
+  the result to select a runner. The script reads `REPO`, `HEAD_SHA` and `GH_TOKEN`
+  and writes `large` and `modules` to `GITHUB_OUTPUT`.
 
 ## `reporting/`
 - `technical-debt-metrics.py`, `technical-debt-metrics.sh`

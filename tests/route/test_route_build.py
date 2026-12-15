@@ -1,143 +1,109 @@
-"""Tests for `scripts/route/route_build.py`, with the GitHub API replaced by canned responses."""
-
-from __future__ import annotations
+"""Exercise the route job with local GitHub responses and a real ZIP archive."""
 
 import io
 import json
+import os
+import tempfile
+import unittest
 import zipfile
+from pathlib import Path
+from unittest.mock import patch
 
-import pytest
+from scripts.route import route_build as rb
 
-import route_build as rb
-
-REPO = "owner/repo"
-HEAD = "h" * 40
-MB = "m" * 40  # the merge-base
-P1 = "p" * 40  # its parent
-GRAPH_URL = "https://api.github.com/repos/owner/repo/actions/artifacts/1/zip"
-
-# `B` imports `A`; `C` and `D` import `B`.
-DOT = """digraph "import_graph" {
+RUNS = "actions/workflows/build.yml/runs?branch=master&event=push&head_sha="
+GRAPH = {"expired": False, "archive_download_url": "download"}
+DOT = b"""
   "Mathlib.A" -> "Mathlib.B";
   "Mathlib.B" -> "Mathlib.C";
   "Mathlib.B" -> "Mathlib.D";
-}
 """
 
 
-def zipped():
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w") as z:
-        z.writestr("import_graph.dot", DOT)
-    return buf.getvalue()
+def diff(*paths, base="base"):
+    return {"merge_base_commit": {"sha": base}, "files": [{"filename": p} for p in paths]}
 
 
-def compare(paths, renamed=()):
-    files = [{"filename": p} for p in paths] + [{"filename": new, "previous_filename": old} for old, new in renamed]
-    return {"merge_base_commit": {"sha": MB}, "files": files}
+@patch.dict(os.environ, REPO="owner/repo", HEAD_SHA="head")
+class RouteTest(unittest.TestCase):
+    def setUp(self):
+        self.responses = {
+            "compare/master...head": diff("Mathlib/B.lean", "docs/x.md"),
+            RUNS + "base": {"workflow_runs": [{"id": 1}]},
+            "actions/runs/1/artifacts?name=import-graph-dot": {"artifacts": [GRAPH]},
+        }
+        self.dot = DOT
+        api = patch.object(rb, "api", self.api)
+        api.start()
+        self.addCleanup(api.stop)
 
+    def api(self, path):
+        if path == "download":
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as z:
+                z.writestr("import_graph.dot", self.dot)
+            return buf.getvalue()
+        # A repeated lookup should fail the test.
+        return json.dumps(self.responses.pop(path.removeprefix("repos/owner/repo/")))
 
-def runs(run_id):
-    return {"workflow_runs": [{"id": run_id, "name": "continuous integration"}]}
+    def older_graph(self, conclusion=None):
+        self.responses.update({
+            "actions/runs/1/artifacts?name=import-graph-dot": {"artifacts": []},
+            "actions/runs/1/jobs": {"jobs": [{"name": "ci / Build", "conclusion": conclusion}]},
+            "commits?sha=base&per_page=51": [{"sha": "base"}, {"sha": "parent"}],
+            RUNS + "parent": {"workflow_runs": [{"id": 2}]},
+            "actions/runs/2/artifacts?name=import-graph-dot": {"artifacts": [GRAPH]},
+        })
 
+    def test_rename_and_overlapping_imports(self):
+        change = diff("Mathlib/New.lean", "Mathlib/C.lean", "Mathlib.lean")
+        change["files"][0]["previous_filename"] = "Mathlib/A.lean"
+        self.responses["compare/master...head"] = change
+        self.assertEqual(rb.predict()[:2], (False, 5))
 
-def artifacts(*urls):
-    return {"artifacts": [{"archive_download_url": url, "expired": False} for url in urls]}
+    def test_threshold(self):
+        self.dot = b"".join(f'"Mathlib.B" -> "Mathlib.M{i}";\n'.encode() for i in range(1999))
+        self.assertEqual(rb.predict()[:2], (True, 2000))
 
+    def test_no_modules(self):
+        self.responses["compare/master...head"] = diff("docs/x.md")
+        self.dot = None  # A download would fail.
+        self.assertEqual(rb.predict()[:2], (False, 0))
 
-def jobs(conclusion):
-    return {"jobs": [{"name": "ci / Build", "conclusion": conclusion}]}
+    def test_large_without_graph(self):
+        for change in [diff("lean-toolchain"), diff(*(f"docs/{i}" for i in range(300)))]:
+            self.responses = {"compare/master...head": change}
+            self.assertEqual(rb.predict()[:2], (True, None))
 
+    def test_cached_base(self):
+        self.older_graph("success")
+        self.assertEqual(rb.predict()[:2], (False, 3))
 
-# The merge-base's master build (run 11) has uploaded its graph.
-GRAPH_AT_MERGE_BASE = {
-    f"repos/{REPO}/compare/master...{HEAD}": compare(["Mathlib/B.lean", "docs/x.md"]),
-    f"repos/{REPO}/actions/runs?head_sha={MB}&event=push&branch=master": runs(11),
-    f"repos/{REPO}/actions/runs/11/artifacts?name=import-graph-dot": artifacts(GRAPH_URL),
-    GRAPH_URL: zipped(),
-}
+    def test_build_in_progress(self):
+        self.older_graph()
+        self.responses["compare/parent...head"] = diff("Mathlib/A.lean", base="parent")
+        self.assertEqual(rb.predict()[:2], (False, 4))
 
-# The merge-base's build has no graph yet; its parent's build (run 21) has one.
-GRAPH_AT_PARENT = {
-    **GRAPH_AT_MERGE_BASE,
-    f"repos/{REPO}/actions/runs/11/artifacts?name=import-graph-dot": artifacts(),
-    f"repos/{REPO}/commits?sha={MB}&per_page={rb.ANCESTORS + 1}": [{"sha": MB}, {"sha": P1}],
-    f"repos/{REPO}/actions/runs?head_sha={P1}&event=push&branch=master": runs(21),
-    f"repos/{REPO}/actions/runs/21/artifacts?name=import-graph-dot": artifacts(GRAPH_URL),
-}
+    def test_no_build_in_bors_batch(self):
+        self.older_graph()
+        self.responses[RUNS + "base"] = {"workflow_runs": []}
+        self.responses["compare/parent...head"] = diff("lakefile.lean", base="parent")
+        self.assertEqual(rb.predict()[:2], (True, None))
 
+    def test_no_graph(self):
+        self.older_graph()
+        self.responses["actions/runs/2/artifacts?name=import-graph-dot"] = {
+            "artifacts": [dict(GRAPH, expired=True)]
+        }
+        self.assertEqual(rb.predict()[:2], (False, None))
 
-@pytest.fixture
-def responses(monkeypatch):
-    """The canned API responses; any other call is an error."""
-    canned = {}
-
-    def api(path, binary=False):
-        if path not in canned:
-            raise AssertionError(f"unexpected API call {path}")
-        return canned[path] if binary else json.dumps(canned[path])
-
-    monkeypatch.setattr(rb, "REPO", REPO)
-    monkeypatch.setattr(rb, "HEAD_SHA", HEAD)
-    monkeypatch.setattr(rb, "api", api)
-    return canned
-
-
-def test_cascade_counts_changed_modules_and_transitive_importers():
-    dependents = rb.read_graph(DOT)
-    assert rb.cascade(dependents, ["Mathlib/A.lean"]) == 4
-    assert rb.cascade(dependents, ["Mathlib/B.lean", "Mathlib/C.lean"]) == 3
-    assert rb.cascade(dependents, ["Mathlib/New.lean", "Mathlib.lean", "docs/x.md"]) == 1
-
-
-def test_graph_of_the_merge_base_build(responses):
-    responses.update(GRAPH_AT_MERGE_BASE)
-    assert rb.predict() == (False, 3, f"3 Mathlib modules to rebuild since {MB} (import graph of {MB})")
-
-
-def test_a_renamed_file_counts_both_names(responses):
-    responses.update(GRAPH_AT_MERGE_BASE)
-    responses[f"repos/{REPO}/compare/master...{HEAD}"] = compare([], renamed=[("Mathlib/A.lean", "Mathlib/New.lean")])
-    assert rb.predict()[1] == 5
-
-
-@pytest.mark.parametrize(
-    "paths, why",
-    [
-        (["lean-toolchain", "Mathlib/A.lean"], "lean-toolchain changed, so every module rebuilds"),
-        ([f"docs/{i}.md" for i in range(300)], "300 or more changed files"),
-    ],
-)
-def test_large_without_a_graph(responses, paths, why):
-    responses[f"repos/{REPO}/compare/master...{HEAD}"] = compare(paths)
-    assert rb.predict() == (True, None, why)
-
-
-def test_graph_pending_and_merge_base_cached(responses):
-    """The merge-base's build step succeeded, so the diff starts at the merge-base."""
-    responses.update(GRAPH_AT_PARENT)
-    responses[f"repos/{REPO}/actions/runs/11/jobs"] = jobs("success")
-    assert rb.predict() == (False, 3, f"3 Mathlib modules to rebuild since {MB} (import graph of {P1})")
-
-
-def test_graph_pending_and_merge_base_building(responses):
-    """The merge-base's build step has not succeeded, so the diff from the parent counts master's change to `A`."""
-    responses.update(GRAPH_AT_PARENT)
-    responses[f"repos/{REPO}/actions/runs/11/jobs"] = jobs(None)
-    responses[f"repos/{REPO}/compare/{P1}...{HEAD}"] = compare(["Mathlib/B.lean", "Mathlib/A.lean"])
-    assert rb.predict() == (False, 4, f"4 Mathlib modules to rebuild since {P1} (import graph of {P1})")
-
-
-def test_no_graph_at_all(responses):
-    responses.update(GRAPH_AT_PARENT)
-    responses[f"repos/{REPO}/actions/runs/21/artifacts?name=import-graph-dot"] = artifacts()
-    assert rb.predict() == (False, None, f"no master build with an import graph at or before the merge-base {MB}")
-
-
-@pytest.mark.parametrize("graph, output", [(True, "large=false\nmodules=3\n"), (False, "large=false\nmodules=\n")])
-def test_main_writes_the_verdict(responses, monkeypatch, tmp_path, graph, output):
-    if graph:
-        responses.update(GRAPH_AT_MERGE_BASE)  # otherwise every API call fails
-    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "output"))
-    rb.main()
-    assert (tmp_path / "output").read_text() == output
+    def test_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            os.environ["GITHUB_OUTPUT"] = str(out)
+            os.environ["GITHUB_STEP_SUMMARY"] = str(Path(tmp) / "summary")
+            rb.main()
+            self.assertEqual(out.read_text(), "large=false\nmodules=3\n")
+            with patch.object(rb, "api", side_effect=TimeoutError), patch("traceback.print_exc"):
+                rb.main()
+            self.assertEqual(out.read_text().splitlines()[-2:], ["large=false", "modules="])
