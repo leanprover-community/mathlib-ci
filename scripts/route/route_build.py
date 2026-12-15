@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Predict the size of a mathlib4 build for the route job in build_template.yml.
+"""Predict the runner label for a Mathlib PR build.
 
 Count changed Mathlib modules and their transitive importers. If the merge
 base has no graph, try recent ancestor builds. Include intervening changes
-unless the merge base's Build job succeeded. On error, keep the usual runner.
+unless the merge base's Build job succeeded. On error, report pr.
 """
 
 import io
@@ -103,27 +103,28 @@ def cascade(url, modules):
 def predict():
     base, modules, reason = compare("master")
     if reason:
-        return True, None, reason
+        return "pr-large", None, reason
 
     graph = base
     runs = get(f"{MASTER_RUNS}&head_sha={base}")["workflow_runs"]
     run = runs[0] if runs else None
     cached = run and run["conclusion"] == "success"
     if cached and not modules:
-        return False, 0, "no Mathlib modules changed"
+        return "pr", 0, "no Mathlib modules changed"
     url = graph_url(run["id"]) if run else None
     if not url:
         graph, url = older_graph(base)
         if not url:
-            return False, None, f"no recent import graph for {base}"
+            return "pr", None, f"no recent import graph for {base}"
 
         if not cached and (not run or not build_succeeded(run["id"])):
             base, modules, reason = compare(graph)
             if reason:
-                return True, None, f"{reason} since {base}"
+                return "pr-large", None, f"{reason} since {base}"
 
     count = cascade(url, modules)
-    return count >= LARGE_MODULES, count, f"{count} Mathlib modules since {base} (graph of {graph})"
+    runner = "pr-large" if count >= LARGE_MODULES else "pr"
+    return runner, count, f"{count} Mathlib modules since {base} (graph of {graph})"
 
 
 def append(env, text):
@@ -134,14 +135,15 @@ def append(env, text):
 
 def main():
     try:
-        large, count, reason = predict()
+        runner, count, reason = predict()
     except Exception:
         traceback.print_exc()
-        large, count, reason = False, None, "no prediction"
-    verdict = str(large).lower()
-    print(f"::notice title=Large build::{verdict} ({reason})")
-    append("GITHUB_STEP_SUMMARY", f"Large build: {verdict} ({reason})")
-    append("GITHUB_OUTPUT", f"large={verdict}\nmodules={'' if count is None else count}")
+        runner, count, reason = "pr", None, "no prediction"
+
+    message = f"Predicted runner: {runner} ({reason})"
+    print(f"::notice::{message}")
+    append("GITHUB_STEP_SUMMARY", message)
+    append("GITHUB_OUTPUT", f"runner={runner}\nmodules={'' if count is None else count}")
 
 
 if __name__ == "__main__":

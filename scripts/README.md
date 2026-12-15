@@ -45,9 +45,9 @@ Layout:
   `head_lib_dir` are paths to `.lake/build/lib/lean` for the base and PR builds respectively.
 
 ## `route/`
-- `route_build.py` counts changed modules and their transitive importers. Mathlib CI uses
-  the result to select a runner. The script reads `REPO`, `HEAD_SHA` and `GH_TOKEN`
-  and writes `large` and `modules` to `GITHUB_OUTPUT`.
+- `route_build.py` predicts `pr` or `pr-large` for a Mathlib PR. It reads `REPO`, `HEAD_SHA`
+  and `GH_TOKEN` and writes `runner` and `modules` to `GITHUB_OUTPUT`. The count is empty
+  when no estimate is available.
 
 ## `reporting/`
 - `technical-debt-metrics.py`, `technical-debt-metrics.sh`

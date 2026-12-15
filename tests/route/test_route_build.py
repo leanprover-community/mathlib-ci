@@ -1,4 +1,4 @@
-"""Exercise the route job with local GitHub responses and a real ZIP archive."""
+"""Test runner prediction with local GitHub responses and a real ZIP archive."""
 
 import io
 import json
@@ -30,7 +30,7 @@ def commit(sha, day):
 
 
 @patch.dict(os.environ, REPO="owner/repo", HEAD_SHA="head")
-class RouteTest(unittest.TestCase):
+class PredictionTest(unittest.TestCase):
     def setUp(self):
         self.responses = {
             "compare/master...head?per_page=1": diff("Mathlib/B.lean", "docs/x.md"),
@@ -64,50 +64,50 @@ class RouteTest(unittest.TestCase):
         change = diff("Mathlib/New.lean", "Mathlib/C.lean", "Mathlib.lean")
         change["files"][0]["previous_filename"] = "Mathlib/A.lean"
         self.responses["compare/master...head?per_page=1"] = change
-        self.assertEqual(rb.predict()[:2], (False, 5))
+        self.assertEqual(rb.predict()[:2], ("pr", 5))
 
     def test_threshold(self):
         self.dot = b"".join(f'"Mathlib.B" -> "Mathlib.M{i}";\n'.encode() for i in range(1999))
-        self.assertEqual(rb.predict()[:2], (True, 2000))
+        self.assertEqual(rb.predict()[:2], ("pr-large", 2000))
 
     def test_no_modules(self):
         self.responses["compare/master...head?per_page=1"] = diff("docs/x.md")
         self.responses[RUNS + "&head_sha=base"]["workflow_runs"][0]["conclusion"] = "success"
         del self.responses["actions/runs/1/artifacts?name=import-graph-dot"]
-        self.assertEqual(rb.predict()[:2], (False, 0))
+        self.assertEqual(rb.predict()[:2], ("pr", 0))
 
     def test_docs_change_with_uncached_base(self):
         self.older_graph()
         self.responses["compare/master...head?per_page=1"] = diff("docs/x.md")
         self.responses["compare/parent...head?per_page=1"] = diff("Mathlib/A.lean", base="parent")
-        self.assertEqual(rb.predict()[:2], (False, 4))
+        self.assertEqual(rb.predict()[:2], ("pr", 4))
 
     def test_large_without_graph(self):
         for change in [diff("lean-toolchain"), diff(*(f"docs/{i}" for i in range(300)))]:
             self.responses = {"compare/master...head?per_page=1": change}
-            self.assertEqual(rb.predict()[:2], (True, None))
+            self.assertEqual(rb.predict()[:2], ("pr-large", None))
 
     def test_cached_base(self):
         self.older_graph("success")
-        self.assertEqual(rb.predict()[:2], (False, 3))
+        self.assertEqual(rb.predict()[:2], ("pr", 3))
 
     def test_build_in_progress(self):
         self.older_graph()
         self.responses["compare/parent...head?per_page=1"] = diff("Mathlib/A.lean", base="parent")
-        self.assertEqual(rb.predict()[:2], (False, 4))
+        self.assertEqual(rb.predict()[:2], ("pr", 4))
 
     def test_no_build_in_bors_batch(self):
         self.older_graph()
         self.responses[RUNS + "&head_sha=base"] = {"workflow_runs": []}
         self.responses["compare/parent...head?per_page=1"] = diff("lakefile.lean", base="parent")
-        self.assertEqual(rb.predict()[:2], (True, None))
+        self.assertEqual(rb.predict()[:2], ("pr-large", None))
 
     def test_no_graph(self):
         self.older_graph()
         self.responses["actions/runs/2/artifacts?name=import-graph-dot"] = {
             "artifacts": [dict(GRAPH, expired=True)]
         }
-        self.assertEqual(rb.predict()[:2], (False, None))
+        self.assertEqual(rb.predict()[:2], ("pr", None))
 
     def test_bounded_lookup(self):
         self.older_graph()
@@ -119,15 +119,23 @@ class RouteTest(unittest.TestCase):
         ]
         for i in (2, 3):
             self.responses[f"actions/runs/{i}/artifacts?name=import-graph-dot"] = {"artifacts": []}
-        self.assertEqual(rb.predict()[:2], (False, None))
+        self.assertEqual(rb.predict()[:2], ("pr", None))
 
     def test_outputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "out"
+            summary = Path(tmp) / "summary"
             os.environ["GITHUB_OUTPUT"] = str(out)
-            os.environ["GITHUB_STEP_SUMMARY"] = str(Path(tmp) / "summary")
+            os.environ["GITHUB_STEP_SUMMARY"] = str(summary)
             rb.main()
-            self.assertEqual(out.read_text(), "large=false\nmodules=3\n")
+            self.responses["compare/master...head?per_page=1"] = diff("lean-toolchain")
+            rb.main()
             with patch.object(rb, "api", side_effect=TimeoutError), patch("traceback.print_exc"):
                 rb.main()
-            self.assertEqual(out.read_text().splitlines()[-2:], ["large=false", "modules="])
+            self.assertEqual(out.read_text().splitlines(), [
+                "runner=pr", "modules=3",
+                "runner=pr-large", "modules=",
+                "runner=pr", "modules=",
+            ])
+            self.assertIn("pr-large", summary.read_text())
+            self.assertIn("no prediction", summary.read_text())
