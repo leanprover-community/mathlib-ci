@@ -61,7 +61,7 @@ class FakeGitHub:
     failures: list[int] = field(default_factory=list)
     retry_after: str | None = None
 
-    CONTAINS = {"main": {OLD, NEW}, "nightly-testing": {OLD, NEW}, NEW: {OLD, NEW}, OLD: {OLD}, FORK: {FORK}}
+    CONTAINS = {"main": {OLD, NEW}, "nightly-testing": {OLD, NEW}, "bump/v4.38.0": {OLD, NEW}, "nightly/v4.38.0": {OLD, NEW}, "nightly-for/v4.38.0": {OLD, NEW}, NEW: {OLD, NEW}, OLD: {OLD}, FORK: {FORK}}
 
     def manifest(self, ref: str):
         return self.file({HEAD: self.head, MERGE_BASE: self.base}.get(ref))
