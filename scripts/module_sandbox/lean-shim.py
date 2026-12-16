@@ -82,7 +82,9 @@ def install(sub_fd, name, dst):
     """Copy the output `name` in the directory `sub_fd` to its destination.
 
     The copy has a new inode, so a process that stays alive in the sandbox cannot
-    change the installed file through a hard link or an open file descriptor.
+    change the installed file through a hard link or an open file descriptor. The
+    copy goes to a new file with a random name, so it does not write through a file
+    or a link that is already in the destination directory.
     """
     try:
         fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=sub_fd)
@@ -95,10 +97,19 @@ def install(sub_fd, name, dst):
     if fd is None or not stat.S_ISREG(os.fstat(fd).st_mode):
         sys.stderr.write(f"module-sandbox: output is not a regular file: {name}\n")
         sys.exit(EXIT_BAD_OUTPUT)
-    tmp = os.path.join(os.path.dirname(dst), f".module-sandbox.{os.getpid()}.{os.path.basename(dst)}")
-    with os.fdopen(fd, "rb") as fsrc, open(tmp, "wb") as fdst:
-        shutil.copyfileobj(fsrc, fdst, 1 << 20)
-    os.replace(tmp, dst)
+    tmp = os.path.join(
+        os.path.dirname(dst), f".module-sandbox.{os.urandom(8).hex()}.{os.path.basename(dst)}"
+    )
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC
+    with os.fdopen(fd, "rb") as fsrc:
+        tmp_fd = os.open(tmp, flags, 0o666)
+        try:
+            with os.fdopen(tmp_fd, "wb") as fdst:
+                shutil.copyfileobj(fsrc, fdst, 1 << 20)
+            os.replace(tmp, dst)
+        except BaseException:
+            os.unlink(tmp)
+            raise
 
 
 def main():
@@ -138,6 +149,9 @@ def main():
                 break
             except InterruptedError:
                 continue
+        # The child is gone, so its process id can belong to another process.
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            signal.signal(sig, signal.SIG_DFL)
         for sub_fd, name, dst in outputs:
             install(sub_fd, name, dst)
         return os.waitstatus_to_exitcode(status) if os.WIFEXITED(status) else 128 + os.WTERMSIG(status)

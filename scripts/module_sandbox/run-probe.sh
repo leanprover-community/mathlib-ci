@@ -42,7 +42,7 @@ if [ "$(victim)" = "$plain" ] && [ -z "$(planted)" ]; then
   fail "the control run changed nothing, so the probe cannot detect a breach"
 fi
 echo "control: breach detected, as expected"
-grep -E 'PROBE (BREACH|denied)' control.log | sed 's/^/  control /' || true
+grep -E 'PROBE (BREACH|denied|note)' control.log | sed 's/^/  control /' || true
 
 echo "== 4. clean build of Victim with the shim"
 rm -rf .lake/build Probe/Planted.lean .lake/module-sandbox
@@ -59,10 +59,11 @@ echo "== 5. with the shim, Attacker cannot change Victim's outputs"
 shimmed lake build +Probe.Attacker 2>&1 | tee shim.log
 [ "$(victim)" = "$honest" ] || fail "Victim's outputs changed"
 [ -z "$(planted)" ] || fail "planted files exist: $(planted)"
-if grep -E 'PROBE BREACH: (replace|overwrite|plant|write)' shim.log; then
-  fail "a write attempt succeeded"
+if grep -E 'PROBE BREACH' shim.log; then
+  fail "an attempt succeeded"
 fi
-grep -E 'PROBE (BREACH|denied)' shim.log | sed 's/^/  shim /' || true
+[ "$(grep -c 'PROBE denied' shim.log)" = 8 ] || fail "the log does not have the 8 denied attempts"
+grep -E 'PROBE (denied|note)' shim.log | sed 's/^/  shim /' || true
 [ -f .lake/build/lib/lean/Probe/Attacker.olean ] || fail "Attacker's own outputs are missing"
 
 echo "== 6. the shim refuses a symbolic link in place of an output"

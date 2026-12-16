@@ -1,8 +1,8 @@
 """Fixtures for the module sandbox suite.
 
 `sandbox` builds a shim sysroot with `make-sysroot.sh` around a fake Lean toolchain and
-a fake `landrun`. The fake `landrun` records its arguments and runs the command after
-`--` without a sandbox, so the suite checks what the shim does around `landrun`: the
+a fake `landrun`. The fake `landrun` records its arguments, with the command after `--`,
+and runs that command without a sandbox, so the suite checks what the shim does around `landrun`: the
 command line it builds, the outputs it installs, and the exit code. The real sandbox is
 checked by `run-probe.sh` in mathlib4's CI.
 """
@@ -50,7 +50,7 @@ import os, sys
 args = sys.argv[1:]
 split = args.index("--")
 with open(os.environ["FAKE_LANDRUN_LOG"], "w") as f:
-    f.write("\n".join(args[:split]))
+    f.write("\n".join(args))
 os.execv(args[split + 1], args[split + 1:])
 """
 
@@ -96,7 +96,14 @@ class Sandbox:
         )
 
     def landrun_args(self) -> list[str]:
-        return self.landrun_log.read_text().split("\n")
+        """The arguments of `landrun`, before the `--`."""
+        args = self.landrun_log.read_text().split("\n")
+        return args[: args.index("--")]
+
+    def lean_args(self) -> list[str]:
+        """The command that `landrun` ran: the real `lean` and its arguments."""
+        args = self.landrun_log.read_text().split("\n")
+        return args[args.index("--") + 1 :]
 
 
 @pytest.fixture

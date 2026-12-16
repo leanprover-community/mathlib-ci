@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
+import importlib.util
 import os
+from pathlib import Path
+
+import pytest
+
+SCRIPTS = Path(__file__).resolve().parents[2] / "scripts" / "module_sandbox"
 
 
 def _compile(sandbox, module: str = "Foo", **env: str):
@@ -30,14 +36,19 @@ def test_installs_the_outputs_that_lean_wrote(sandbox) -> None:
 
 
 def test_lean_writes_to_a_private_directory_only(sandbox) -> None:
-    _compile(sandbox)
+    result = _compile(sandbox)
+    assert result.returncode == 0, result.stderr
     args = sandbox.landrun_args()
     scratch_root = sandbox.work / ".lake" / "module-sandbox"
     writable = [args[i + 1] for i, a in enumerate(args) if a == "--rw"]
     assert len(writable) == 2 and writable[0] == "/dev/null"
     assert os.path.dirname(writable[1]) == str(scratch_root)
     # Every output path that `lean` received is inside that directory.
-    assert not any(str(sandbox.out) in a for a in args)
+    lean_args = sandbox.lean_args()
+    outputs = [lean_args[i + 1] for i, a in enumerate(lean_args) if a in ("-o", "-i", "-c")]
+    assert len(outputs) == 3
+    assert all(path.startswith(writable[1] + os.sep) for path in outputs)
+    assert not any(str(sandbox.out) in a for a in lean_args)
     # The private directory is removed after the outputs are installed.
     assert list(scratch_root.iterdir()) == []
 
@@ -76,6 +87,25 @@ def test_reads_no_output_through_a_replaced_directory(sandbox) -> None:
     result = _compile(sandbox, FAKE_LEAN_MODE="symlink-dir", FAKE_LEAN_OTHER_DIR=str(other))
     assert result.returncode == 0, result.stderr
     assert (sandbox.out / "Foo.olean").read_text() == "-o from Probe/Foo.lean\n"
+
+
+def test_writes_through_no_file_that_is_in_the_destination(tmp_path, monkeypatch) -> None:
+    spec = importlib.util.spec_from_file_location("lean_shim", SCRIPTS / "lean-shim.py")
+    shim = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(shim)
+    (tmp_path / "scratch").mkdir()
+    (tmp_path / "scratch" / "Foo.olean").write_text("output\n")
+    (tmp_path / "out").mkdir()
+    other = tmp_path / "other.txt"
+    other.write_text("another file\n")
+    # A link at the name that the shim gives its temporary file.
+    monkeypatch.setattr(shim.os, "urandom", lambda n: bytes(n))
+    os.symlink(other, tmp_path / "out" / f".module-sandbox.{bytes(8).hex()}.Foo.olean")
+    scratch_fd = os.open(tmp_path / "scratch", os.O_RDONLY)
+    with pytest.raises(FileExistsError):
+        shim.install(scratch_fd, "Foo.olean", str(tmp_path / "out" / "Foo.olean"))
+    assert other.read_text() == "another file\n"
+    assert not (tmp_path / "out" / "Foo.olean").exists()
 
 
 def test_fails_without_read_paths(sandbox) -> None:

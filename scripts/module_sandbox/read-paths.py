@@ -31,7 +31,8 @@ def declared_paths(inputs_file):
     if not isinstance(paths, list) or not all(isinstance(p, str) for p in paths):
         sys.exit(f"{inputs_file}: must be a JSON list of strings")
     for path in paths:
-        if not path or os.path.isabs(path) or ".." in path.split("/"):
+        # The output joins the paths with `:`, so a path has no `:`.
+        if os.path.isabs(path) or ":" in path or not set(path.split("/")).isdisjoint({"", ".", ".."}):
             sys.exit(f"{inputs_file}: not a path inside the repository: {path!r}")
     return paths
 

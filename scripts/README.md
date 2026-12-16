@@ -142,6 +142,10 @@ runs while a module elaborates can then change the build outputs of that module 
 - `run-probe.sh` builds the small Lake project in `probe/`, in which one module tries to
   change the outputs of another. It fails unless the sandbox denies every attempt.
 
+The sandbox confines file access. It does not confine signals: the `lean` process of a
+module can send a signal to another process of the same user. `run-probe.sh` records that
+in the log and does not check it.
+
 Tested by `tests/module_sandbox/` with a fake `landrun` and a fake `lean`.
 
 ## Usage Notes
