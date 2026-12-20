@@ -1,20 +1,34 @@
 #!/usr/bin/env python3
 """declsDiff.py — compute a `+NAME` / `-NAME` diff between two pre-computed
-`decls.txt` dumps (produced by `dumpReasonableDecls.lean`) and render a
-Markdown body for the `#### Declarations diff` section of mathlib4's PR
-summary comment.
+dumps produced by `dumpReasonableDecls.lean` and render a Markdown body for
+the `#### Declarations diff` section of mathlib4's PR summary comment.
 
-When both sides also supply a `meta_decls.txt` dump (`--meta-out`), the body
-additionally lists declarations present on both sides whose `meta` marking
-changed.
+Depending on the arguments to `dumpReasonableDecls.lean`, each dump can be
+either a directory (`--ref-dir`, `--new-dir`) or a bare `decls.txt`
+(`--ref-decls`, `--new-decls`). Names are always compared. When both sides
+have an API dump at the same version of its `meta` field, the section also
+lists declarations present on both sides whose `meta` marking changed; when
+only the new side records `meta`, it says so instead. `--api-status` reports
+which fields the two API dumps share. An API dump that cannot be read, or that
+lists no declarations, is an error, as a missing or empty `decls.txt` is.
 """
 
 from __future__ import annotations
 
 import argparse
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
+from apiDump import (
+    API_FILE,
+    DECLS_FILE,
+    ApiDump,
+    ApiDumpError,
+    comparable_fields,
+    meta_names,
+    read_api,
+)
 
 # Cap on how many `+NAME` / `-NAME` rows we splice into the rendered Markdown
 # body. When the diff is longer, the body shows the first N rows and a
@@ -63,6 +77,19 @@ def read_decls(path: Path) -> set[str]:
     return {line for line in path.read_text().splitlines() if line}
 
 
+def compute_diff(ref: set[str], new: set[str]) -> list[tuple[str, str]]:
+    """Return the sorted-by-name diff between `ref` and `new`.
+
+    The result is a list of `(sign, name)` pairs where `sign` is `"+"` for
+    names only in `new` and `"-"` for names only in `ref`. The pairs are
+    sorted by `name` alone; the sign does not influence ordering.
+    """
+    pairs: list[tuple[str, str]] = [("+", n) for n in (new - ref)]
+    pairs += [("-", n) for n in (ref - new)]
+    pairs.sort(key=lambda p: p[1])
+    return pairs
+
+
 def compute_meta_moves(
     ref: set[str], new: set[str], ref_meta: set[str], new_meta: set[str]
 ) -> list[tuple[str, str]]:
@@ -76,19 +103,6 @@ def compute_meta_moves(
     common = ref & new
     pairs: list[tuple[str, str]] = [("+", n) for n in (new_meta - ref_meta) & common]
     pairs += [("-", n) for n in (ref_meta - new_meta) & common]
-    pairs.sort(key=lambda p: p[1])
-    return pairs
-
-
-def compute_diff(ref: set[str], new: set[str]) -> list[tuple[str, str]]:
-    """Return the sorted-by-name diff between `ref` and `new`.
-
-    The result is a list of `(sign, name)` pairs where `sign` is `"+"` for
-    names only in `new` and `"-"` for names only in `ref`. The pairs are
-    sorted by `name` alone; the sign does not influence ordering.
-    """
-    pairs: list[tuple[str, str]] = [("+", n) for n in (new - ref)]
-    pairs += [("-", n) for n in (ref - new)]
     pairs.sort(key=lambda p: p[1])
     return pairs
 
@@ -133,7 +147,7 @@ def render_override(
     `meta_moves` (from `compute_meta_moves`) adds a count line and, when
     non-empty, a second fenced block of `+meta NAME` / `-meta NAME` rows.
     `meta_unavailable` instead adds a note that `meta` changes could not be
-    computed because one side lacks a `meta` dump.
+    computed because the reference dump does not record `meta`.
     """
     short_sha = head_sha[:7] if head_sha else None
     stamp = (
@@ -181,7 +195,7 @@ def render_override(
     elif meta_unavailable:
         lines += [
             "",
-            "_`meta` changes unavailable: the reference build has no `meta` dump._",
+            "_`meta` changes unavailable: the reference dump does not record `meta`._",
         ]
     body = "\n".join(lines)
     if not with_heading:
@@ -203,6 +217,65 @@ def render_override(
     return wrapped + "\n"
 
 
+@dataclass
+class Side:
+    """One side of the comparison: its declaration names, and its API dump if it
+    has one."""
+
+    names: set[str]
+    api: ApiDump | None
+
+
+def load_side(flag: str, dump_dir: Path | None, decls: Path | None) -> Side | str:
+    """Read one side, or return an error message. In a dump directory the names
+    come from `api.jsonl`, or from `decls.txt` if the directory predates the API
+    dump; otherwise from the bare `decls.txt`."""
+    if dump_dir is not None:
+        api_path = dump_dir / API_FILE
+        if api_path.exists():
+            try:
+                api = read_api(api_path)
+            except ApiDumpError as e:
+                return f"declsDiff.py: {flag} '{api_path}' is unusable: {e}."
+            return Side(set(api.decls), api)
+        decls = dump_dir / DECLS_FILE
+        if not decls.exists():
+            return (f"declsDiff.py: {flag} '{dump_dir}' has neither {API_FILE} "
+                    f"nor {DECLS_FILE}. {MERGE_HINT}")
+    assert decls is not None  # parse_args requires one of the two
+    err = validate_input(decls, flag)
+    if err is not None:
+        return err
+    return Side(read_decls(decls), None)
+
+
+def api_status(ref: Side, new: Side) -> tuple[str, str]:
+    """Returns `used` and the fields at the same version in both API dumps, or
+    `absent` and which side is missing the API dump. The only text the message
+    takes from the dumps is field names, and `read_api` accepts only short
+    identifiers as field names (`_FIELD_NAME` in `apiDump.py`), so the message
+    is safe to include in the step summary."""
+    if ref.api is not None and new.api is not None:
+        fields = ", ".join(comparable_fields(ref.api, new.api)) or "none"
+        return "used", f"{API_FILE} on both sides; fields in common: {fields}"
+    if ref.api is None and new.api is None:
+        return "absent", f"names only: neither side has {API_FILE}"
+    side = "reference" if ref.api is None else "new"
+    return "absent", f"names only: the {side} side has no {API_FILE}"
+
+
+def meta_comparison(ref: Side, new: Side) -> tuple[list[tuple[str, str]] | None, bool]:
+    """Returns the `meta` moves, or `None` when they cannot be computed, and whether to say
+    they are unavailable. Both API dumps must list `meta` at the same version; when only the
+    new side records it (a reference artifact written before the field existed), the
+    section says so rather than staying silent."""
+    new_has = new.api is not None and "meta" in new.api.fields
+    if new_has and ref.api is not None and "meta" in comparable_fields(ref.api, new.api):
+        return compute_meta_moves(ref.names, new.names,
+                                  meta_names(ref.api), meta_names(new.api)), False
+    return None, new_has
+
+
 def validate_input(path: Path, flag: str) -> str | None:
     """Return an error string if `path` is missing/empty, or `None` if OK."""
     if not path.is_file():
@@ -218,10 +291,15 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         description=__doc__.strip().splitlines()[0],
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    p.add_argument("--ref-decls", type=Path, required=True,
-                   help="declarations dump of the reference commit")
-    p.add_argument("--new-decls", type=Path, required=True,
-                   help="declarations dump of the new commit")
+    p.add_argument("--ref-dir", type=Path,
+                   help=f"dump directory of the reference commit: its {API_FILE}, "
+                        f"or {DECLS_FILE} if it predates the API dump")
+    p.add_argument("--new-dir", type=Path,
+                   help="dump directory of the new commit")
+    p.add_argument("--ref-decls", type=Path,
+                   help=f"{DECLS_FILE} of the reference commit, instead of --ref-dir")
+    p.add_argument("--new-decls", type=Path,
+                   help=f"{DECLS_FILE} of the new commit, instead of --new-dir")
     p.add_argument("--new-sha", default="",
                    help="full SHA of the new commit (for the stamp)")
     p.add_argument("--decls-override", type=Path,
@@ -230,46 +308,44 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
                    help="write the raw `+NAME` / `-NAME` lines here")
     p.add_argument("--counts-file", type=Path,
                    help="write the `<plus> <minus>` counts here")
-    p.add_argument("--ref-meta", type=Path,
-                   help="`meta` declarations dump of the reference commit")
-    p.add_argument("--new-meta", type=Path,
-                   help="`meta` declarations dump of the new commit")
     p.add_argument("--meta-diff-out", type=Path,
                    help="write the raw `+meta NAME` / `-meta NAME` lines here")
     p.add_argument("--with-heading", action="store_true",
                    help="emit the `#### Declarations diff` heading and "
                         "`<details>` wrap in the override snippet")
-    return p.parse_args(argv)
+    p.add_argument("--api-status", type=Path,
+                   help="write `<state> <message>` about the API dumps here; "
+                        "state is `used` (both sides have one) or `absent`")
+    args = p.parse_args(argv)
+    for side in ("ref", "new"):
+        if (getattr(args, f"{side}_dir") is None) == (getattr(args, f"{side}_decls") is None):
+            p.error(f"give exactly one of --{side}-dir and --{side}-decls")
+    return args
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
 
-    for path, flag in [(args.ref_decls, "--ref-decls"),
-                       (args.new_decls, "--new-decls")]:
-        err = validate_input(path, flag)
-        if err is not None:
-            print(err, file=sys.stderr)
+    sides: list[Side] = []
+    for name, dump_dir, decls in [("ref", args.ref_dir, args.ref_decls),
+                                  ("new", args.new_dir, args.new_decls)]:
+        flag = f"--{name}-dir" if dump_dir is not None else f"--{name}-decls"
+        side = load_side(flag, dump_dir, decls)
+        if isinstance(side, str):
+            print(side, file=sys.stderr)
             return 1
+        sides.append(side)
+    ref, new = sides
+    # Names need no version check: `read_api` accepts only dumps whose `n` is at the
+    # version `decls.txt` names are (`KEYS` in `apiDump.py`).
+    diff = compute_diff(ref.names, new.names)
 
-    ref = read_decls(args.ref_decls)
-    new = read_decls(args.new_decls)
-    diff = compute_diff(ref, new)
+    meta_moves, meta_unavailable = meta_comparison(ref, new)
+    state, message = api_status(ref, new)
+    print(f"declsDiff.py: API dump: {state}: {message}", file=sys.stderr)
+
     plus = sum(1 for sign, _ in diff if sign == "+")
     minus = sum(1 for sign, _ in diff if sign == "-")
-
-    # `meta` dumps are optional: an empty dump is valid (no `meta` declarations),
-    # but a missing one means that side predates `meta` tracking.
-    def usable(path: Path | None) -> bool:
-        return path is not None and path.is_file()
-
-    meta_moves: list[tuple[str, str]] | None = None
-    meta_unavailable = False
-    if usable(args.ref_meta) and usable(args.new_meta):
-        meta_moves = compute_meta_moves(
-            ref, new, read_decls(args.ref_meta), read_decls(args.new_meta))
-    elif usable(args.new_meta):
-        meta_unavailable = True
 
     if args.decls_override is not None:
         args.decls_override.write_text(
@@ -285,6 +361,8 @@ def main(argv: list[str] | None = None) -> int:
             "".join(f"{sign}{name}\n" for sign, name in diff))
     if args.counts_file is not None:
         args.counts_file.write_text(f"{plus} {minus}\n")
+    if args.api_status is not None:
+        args.api_status.write_text(f"{state} {message}\n")
 
     return 0
 
