@@ -273,9 +273,9 @@ private def writeApiDump (env : Environment) (roots : Array Name)
     for d in decls do
       let m := (sourceModule? env d.name).getD .anonymous
       -- `meta` is left out when `false`, its empty value: few declarations are `meta`.
-      let isMeta := if isMarkedMeta env d.name then [("meta", toJson true)] else []
+      let metaField := if isMarkedMeta env d.name then [("meta", toJson true)] else []
       h.putStrLn (Json.mkObj ([("n", toJson d.str), ("k", toJson (declKind d.info)),
-        ("m", toJson m.toString)] ++ isMeta)).compress
+        ("m", toJson m.toString)] ++ metaField)).compress
     for m in mods do
       h.putStrLn (Json.mkObj [("mod", toJson m)]).compress
   return (decls.size, mods.size)

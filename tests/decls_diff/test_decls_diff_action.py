@@ -33,13 +33,17 @@ def _run_script() -> str:
     return textwrap.dedent("\n".join(body)) + "\n"
 
 
-def _dump_dir(d: Path, names: list[str], with_api: bool = True) -> Path:
-    """A dump directory with an `api.jsonl` or, from before the API dump, a `decls.txt`."""
+def _dump_dir(d: Path, names: list[str], with_api: bool = True,
+              meta: frozenset[str] | None = None) -> Path:
+    """A dump directory with an `api.jsonl` or, from before the API dump, a `decls.txt`.
+    With `meta`, the `api.jsonl` records the `meta` field, `true` on the rows named."""
     d.mkdir(parents=True)
     (d / "imports.json").write_text("{}")
     if with_api:
-        rows = [{"schema": 1, "fields": {"n": 1, "k": 1, "m": 1, "mod": 1}}]
-        rows += [{"n": n, "k": "thm", "m": "M"} for n in names]
+        fields = {"n": 1, "k": 1, "m": 1, "mod": 1, **({"meta": 1} if meta is not None else {})}
+        rows = [{"schema": 1, "fields": fields}]
+        rows += [{"n": n, "k": "thm", "m": "M", **({"meta": True} if meta and n in meta else {})}
+                 for n in names]
         (d / "api.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     else:
         (d / "decls.txt").write_text("".join(n + "\n" for n in names))
@@ -77,9 +81,20 @@ def test_dump_directories(tmp_path: Path) -> None:
     assert outputs["base-json"] == f"{ref}/imports.json"
     assert outputs["head-json"] == f"{new}/imports.json"
     assert Path(outputs["diff-file"]).read_text() == "-B\n+C\n"
+    assert Path(outputs["meta-diff-file"]).read_text() == ""
     assert "* new commit: `1234567890abcdef` (`1234567`)" in summary
     assert f"* ref dump: `{ref}/`" in summary and f"* new dump: `{new}/`" in summary
     assert "* API dump: `used` api.jsonl on both sides; fields in common:" in summary
+
+
+def test_meta_diff_file(tmp_path: Path) -> None:
+    """When both sides record `meta`, the moves go to the `meta-diff-file` output."""
+    ref = _dump_dir(tmp_path / "ref", ["A", "B"], meta=frozenset({"B"}))
+    new = _dump_dir(tmp_path / "new", ["A", "B"], meta=frozenset({"A"}))
+    proc, outputs, _ = _action(tmp_path, reference_dir=str(ref), new_dir=str(new))
+    assert proc.returncode == 0, proc.stderr
+    assert Path(outputs["meta-diff-file"]).read_text() == "+meta A\n-meta B\n"
+    assert "+meta A\n-meta B" in Path(outputs["decls-override-file"]).read_text()
 
 
 def test_bare_files_as_before(tmp_path: Path) -> None:

@@ -258,9 +258,29 @@ class TestMeta:
         ref = _dump_dir(tmp_path / "ref", ["A"], V1_META)
         new = _dump_dir(tmp_path / "new", ["A"], V1_META)
         body, meta_diff = self._run(tmp_path, ref, new)
-        assert "**0** moved into `meta`, **0** moved out of `meta`" in body
-        assert "marking changed" not in body
+        assert "meta" not in body
+        assert "_No declaration differences._" in body
         assert meta_diff == ""
+
+    def test_meta_moves_without_added_or_removed(self, tmp_path: Path) -> None:
+        """With only meta moves, the body does not claim there are no differences."""
+        ref = _dump_dir(tmp_path / "ref", ["A"], V1_META)
+        new = _dump_dir(tmp_path / "new", ["A"], V1_META, frozenset({"A"}))
+        body, _ = self._run(tmp_path, ref, new)
+        assert "_No declarations added or removed._" in body
+        assert "No declaration differences" not in body
+        assert "**1** moved into `meta`, **0** moved out of `meta`" in body
+        assert "+meta A" in body
+
+    def test_meta_block_is_capped(self, tmp_path: Path) -> None:
+        names = [f"N{i:03}" for i in range(201)]
+        ref = _dump_dir(tmp_path / "ref", names, V1_META)
+        new = _dump_dir(tmp_path / "new", names, V1_META, frozenset(names))
+        body, meta_diff = self._run(tmp_path, ref, new)
+        assert meta_diff.count("+meta ") == 201
+        assert "_(showing first 200 of 201 lines)_" in body
+        assert body.count("+meta ") == 200
+        assert "+meta N199" in body and "+meta N200" not in body
 
     def test_only_true_is_meta(self, tmp_path: Path) -> None:
         """`"meta": false`, or any value but `true`, is not `meta`."""
@@ -272,16 +292,29 @@ class TestMeta:
         _, meta_diff = self._run(tmp_path, ref, new)
         assert meta_diff == ""
 
-    @pytest.mark.parametrize("ref_fields", [None, V1, {**V1, "meta": 2}])
+    @pytest.mark.parametrize("ref_fields", [None, V1])
     def test_reference_without_meta_notes_unavailable(
         self, tmp_path: Path, ref_fields: dict[str, int] | None
     ) -> None:
-        """A reference dump that predates the field (or the API dump), or records it at
-        another version, is noted, not treated as an error."""
+        """A reference dump that predates the field (or the API dump) is noted, not
+        treated as an error."""
         ref = _dump_dir(tmp_path / "ref", ["A"], ref_fields)
         new = _dump_dir(tmp_path / "new", ["A"], V1_META, frozenset({"A"}))
         body, meta_diff = self._run(tmp_path, ref, new)
-        assert "`meta` changes unavailable" in body
+        assert ("_`meta` changes unavailable: the reference dump does not record `meta`._"
+                in body)
+        assert "moved into `meta`" not in body
+        assert meta_diff == ""
+
+    def test_reference_with_other_meta_version_notes_unavailable(
+        self, tmp_path: Path
+    ) -> None:
+        """A reference dump recording `meta` at another version says so."""
+        ref = _dump_dir(tmp_path / "ref", ["A"], {**V1, "meta": 2})
+        new = _dump_dir(tmp_path / "new", ["A"], V1_META, frozenset({"A"}))
+        body, meta_diff = self._run(tmp_path, ref, new)
+        assert ("_`meta` changes unavailable: the reference dump records `meta` at a "
+                "different version._" in body)
         assert "moved into `meta`" not in body
         assert meta_diff == ""
 

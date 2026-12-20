@@ -129,7 +129,7 @@ def render_override(
     head_sha: str | None,
     with_heading: bool = False,
     meta_moves: list[tuple[str, str]] | None = None,
-    meta_unavailable: bool = False,
+    meta_unavailable: str | None = None,
 ) -> str:
     """Render the Markdown body for the `#### Declarations diff` section.
 
@@ -144,10 +144,10 @@ def render_override(
     the body exceeds `DETAILS_LINE_THRESHOLD` newlines, a `<details>` wrap — so a
     consumer (the comment patcher) can splice it into the Lean region verbatim.
 
-    `meta_moves` (from `compute_meta_moves`) adds a count line and, when
-    non-empty, a second fenced block of `+meta NAME` / `-meta NAME` rows.
-    `meta_unavailable` instead adds a note that `meta` changes could not be
-    computed because the reference dump does not record `meta`.
+    `meta_moves` (from `compute_meta_moves`), when non-empty, adds a count line
+    and a second fenced block of `+meta NAME` / `-meta NAME` rows; when empty, it
+    adds nothing. `meta_unavailable`, a reason from `meta_comparison`, instead
+    adds a note that `meta` changes could not be computed, and why.
     """
     short_sha = head_sha[:7] if head_sha else None
     stamp = (
@@ -162,12 +162,15 @@ def render_override(
         f"* **+{plus}** new declarations",
         f"* **−{minus}** removed declarations",
     ]
-    if meta_moves is not None:
+    if meta_moves:
         into = sum(1 for sign, _ in meta_moves if sign == "+")
         out = sum(1 for sign, _ in meta_moves if sign == "-")
         lines.append(f"* **{into}** moved into `meta`, **{out}** moved out of `meta`")
     if plus == 0 and minus == 0:
-        lines += ["", "_No declaration differences._"]
+        if meta_moves:
+            lines += ["", "_No declarations added or removed._"]
+        else:
+            lines += ["", "_No declaration differences._"]
     else:
         total = len(diff)
         lines.append("")
@@ -195,7 +198,7 @@ def render_override(
     elif meta_unavailable:
         lines += [
             "",
-            "_`meta` changes unavailable: the reference dump does not record `meta`._",
+            f"_`meta` changes unavailable: {meta_unavailable}._",
         ]
     body = "\n".join(lines)
     if not with_heading:
@@ -264,16 +267,22 @@ def api_status(ref: Side, new: Side) -> tuple[str, str]:
     return "absent", f"names only: the {side} side has no {API_FILE}"
 
 
-def meta_comparison(ref: Side, new: Side) -> tuple[list[tuple[str, str]] | None, bool]:
-    """Returns the `meta` moves, or `None` when they cannot be computed, and whether to say
-    they are unavailable. Both API dumps must list `meta` at the same version; when only the
-    new side records it (a reference artifact written before the field existed), the
-    section says so rather than staying silent."""
-    new_has = new.api is not None and "meta" in new.api.fields
-    if new_has and ref.api is not None and "meta" in comparable_fields(ref.api, new.api):
-        return compute_meta_moves(ref.names, new.names,
-                                  meta_names(ref.api), meta_names(new.api)), False
-    return None, new_has
+def meta_comparison(
+    ref: Side, new: Side
+) -> tuple[list[tuple[str, str]] | None, str | None]:
+    """Returns the `meta` moves, or `None` when they cannot be computed, and the reason
+    to give when they are unavailable, or `None` to stay silent. Both API dumps must list
+    `meta` at the same version. When the new side records it and the reference does not
+    (an artifact written before the field existed) or records it at another version, the
+    section says so rather than staying silent. The reason quotes nothing from the dumps."""
+    if new.api is None or "meta" not in new.api.fields:
+        return None, None
+    if ref.api is None or "meta" not in ref.api.fields:
+        return None, "the reference dump does not record `meta`"
+    if "meta" not in comparable_fields(ref.api, new.api):
+        return None, "the reference dump records `meta` at a different version"
+    return compute_meta_moves(ref.names, new.names,
+                              meta_names(ref.api), meta_names(new.api)), None
 
 
 def validate_input(path: Path, flag: str) -> str | None:
