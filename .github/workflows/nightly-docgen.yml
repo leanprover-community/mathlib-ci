@@ -1,4 +1,4 @@
-name: Docgen test on nightly-testing
+name: Docgen test on the Mathlib bump branch
 
 on:
   schedule:
@@ -16,42 +16,52 @@ permissions:
 
 jobs:
   build:
-    name: build mathlib4-nightly-testing docs
+    name: Build Mathlib bump docs
     runs-on: doc-gen
     env:
-      TARGET_REPO: leanprover-community/mathlib4-nightly-testing
-      TARGET_PATH: nightly-testing
+      TARGET_REPO: leanprover-community/mathlib4
+      TARGET_PATH: mathlib
     steps:
-      - name: Checkout mathlib
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          repository: leanprover-community/mathlib4-nightly-testing
-          ref: nightly-testing-green
-          path: ${{ env.TARGET_PATH }}
-
       - name: Checkout mathlib-ci
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           path: ci-tools
 
-      - name: Capture target SHA
-        id: target
-        run: echo "sha=$(git -C '${{ env.TARGET_PATH }}' rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      # The chosen commit has a successful build, so the cache has its oleans.
+      - name: Choose the Mathlib bump commit
+        id: bump
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./ci-tools/scripts/reporting/choose_bump_commit.sh >> "$GITHUB_OUTPUT"
 
-      - name: Add upstream
-        working-directory: ${{ env.TARGET_PATH }}
-        run: |
-          # Add the nightly-testing remote if it does not exist already, otherwise `lake exe cache` gets confused.
-          (git remote | grep -q '^nightly-testing$') || git remote add nightly-testing https://github.com/leanprover-community/mathlib4-nightly-testing.git
+      - name: Checkout the Mathlib bump commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: leanprover-community/mathlib4
+          ref: ${{ steps.bump.outputs.sha }}
+          path: ${{ env.TARGET_PATH }}
 
-      - name: Build and lint the project.
+      - name: Build the project.
         id: build-lean
         uses: leanprover/lean-action@f061402b660e0c34644504b324e830f2991d4865 # v1.6.1
+        env:
+          # The bump branch's CI uploads its oleans to the `forks` container under the commit.
+          # A checkout of mathlib4 reads only `master` by default.
+          MATHLIB_CACHE_FROM: master,forks
+          # `MATHLIB_CACHE_GET_URL` overrides `MATHLIB_CACHE_FROM`. From v1.7.0, lean-action sets
+          # it to the `master` URL when the variable is unset. An empty value makes lean-action unset it.
+          MATHLIB_CACHE_GET_URL: ''
         with:
           use-mathlib-cache: true
+          # The Mathlib cache supplies the oleans, so a GitHub cache of `.lake` adds no value.
+          use-github-cache: false
+          # Mathlib's CI runs the tests and the linters on the bump branch. The docs need only the build.
+          test: false
+          lint: false
           lake-package-directory: ${{ env.TARGET_PATH }}
 
-      # This is not quite the same as `docgen-action` does, since we do not actually want to upload the result.
+      # Unlike `docgen-action`, this job does not upload the result.
       - name: create dummy docs project
         working-directory: ${{ env.TARGET_PATH }}
         run: |
@@ -84,7 +94,7 @@ jobs:
           # No need to reinstall packages if we can just copy them from Mathlib.
           mkdir -p .lake/packages
           cp -r ../.lake/packages/* .lake/packages
-          cp ../lean-toolchain . # Use Mathlib's (nightly) toolchain.
+          cp ../lean-toolchain . # Use Mathlib's toolchain.
 
           # Disable an error message due to a non-blocking bug. See Zulip
           MATHLIB_NO_CACHE_ON_UPDATE=1 lake update "$NAME"
@@ -121,11 +131,20 @@ jobs:
 
       - name: Prepare Zulip report
         id: zulip-report
-        if: always()
+        if: always() && steps.bump.outcome == 'success'
+        env:
+          BUMP_DESCRIPTION: ${{ steps.bump.outputs.description }}
         run: |
+          mathlib_toolchain=$(cat "$TARGET_PATH/lean-toolchain" 2>/dev/null || printf 'unavailable')
+          docgen_toolchain=$(cat "$TARGET_PATH/.lake/packages/doc-gen4/lean-toolchain" 2>/dev/null || printf 'unavailable')
+          # shellcheck disable=SC2016 # The backticks are literal Markdown.
+          description=$(printf '%s\nToolchains: Mathlib (used for this build) `%s`; doc-gen4 (declared) `%s`.' \
+            "$BUMP_DESCRIPTION" "$mathlib_toolchain" "$docgen_toolchain")
+
           # Process output for posting to Zulip
+          DESCRIPTION="$description" \
           WORKFLOW="${{ github.workflow }}" \
-          TARGET_SHA="${{ steps.target.outputs.sha }}" \
+          TARGET_SHA="${{ steps.bump.outputs.sha }}" \
           TARGET_REPO="${{ env.TARGET_REPO }}" \
           WORKFLOW_REPO="${{ github.repository }}" \
           WORKFLOW_RUN_ID="${{ github.run_id }}" \
@@ -133,7 +152,7 @@ jobs:
             ./ci-tools/scripts/reporting/zulip_build_report.sh "${{ steps.buildlog.outputs.filename }}" >> "${GITHUB_OUTPUT}"
 
       - name: Send message on Zulip
-        if: always() && steps.zulip-report.outcome == 'success' && (github.event_name != 'workflow_dispatch' || inputs.send_zulip)
+        if: always() && (steps.zulip-report.outcome == 'success' || steps.bump.outcome == 'failure') && (github.event_name != 'workflow_dispatch' || inputs.send_zulip)
         uses: zulip/github-actions-zulip/send-message@e4c8f27c732ba9bd98ac6be0583096dea82feea5 # v1.0.2
         with:
           api-key: ${{ secrets.ZULIP_MATHLIB_CI_BOT_API_KEY }}
@@ -142,4 +161,4 @@ jobs:
           to: 'nightly-testing-mathlib'
           type: 'stream'
           topic: 'Docgen status updates'
-          content: ${{ steps.zulip-report.outputs.zulip-message }}
+          content: ${{ steps.bump.outcome == 'success' && steps.zulip-report.outputs.zulip-message || format('❌ {0} [failed]({1}/{2}/actions/runs/{3}) before it chose a Mathlib bump commit.', github.workflow, github.server_url, github.repository, github.run_id) }}
