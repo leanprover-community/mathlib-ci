@@ -225,7 +225,17 @@ def pr_summary_report(strong_tech_debt, weak_tech_debt, deprecated_files):
     weak_table = pr_summary_table("weak", weak_tech_debt)
     return f"{strong_table}\n{weak_table}\n"
 
+def drop_settled_zeros(diffs):
+    """Drop counters that are zero at both the current and the reference commit.
+
+    A counter that becomes nonzero again (e.g. a new undocumented tactic) shows up immediately,
+    and a counter that just reached zero is still shown once, with its decrease.
+    """
+    return {key: (new, diff) for key, (new, diff) in diffs.items() if new != 0 or diff != 0}
+
 def zulip_report(strong_tech_debt, weak_tech_debt, deprecated_files):
+    strong_tech_debt = drop_settled_zeros(strong_tech_debt)
+    weak_tech_debt = drop_settled_zeros(weak_tech_debt)
     strong_table = markdown_table(["Current number", "Change", "Type (strong)"], "rcl", ((new, diff, key) for key, (new, diff) in strong_tech_debt.items()))
     weak_table = markdown_table(["Current number", "Change", "Type (weak)"], "rcl", ((new, diff, key) for key, (new, diff) in weak_tech_debt.items()))
     files_table = markdown_table(["LoC", "Change", "File"], "rcl", ((new, diff, key) for key, (new, diff) in deprecated_files.items()))
@@ -233,6 +243,8 @@ def zulip_report(strong_tech_debt, weak_tech_debt, deprecated_files):
     return f"""{strong_table}
 
 {weak_table}
+
+Counters that are zero at both the current and the reference commit are not shown.
 
 ```spoiler Changed 'Deprecated' lines per file
 {files_table}
