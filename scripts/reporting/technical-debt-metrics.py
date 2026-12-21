@@ -119,13 +119,13 @@ def count_tech_debt():
         "disabled deprecation lints": count_grep("set_option linter.deprecated false", excludes=["Mathlib/Deprecated"]), # The scripts folder is counted too, here!
         "documentation nolints entries": count_grep("docBlame", includes=['scripts/nolints.json'], excludes=[]),
         "misnamed declarations: definition names with an underscore": count_grep("defsWithUnderscore", includes=['scripts/nolints.json'], excludes=[]),
-        "disabled Verso suggestions": count_grep("set_option doc.verso.suggestions false"),
         "undocumented tactics": count_grep("tacticDocs", includes=['scripts/nolints.json'], excludes=[]),
         "exceptions for the docPrime linter": line_count('scripts/nolints_prime_decls.txt'),
         "porting notes": count_grep("Porting note", case_sensitive=False),
     }
 
     weak_tech_debt = {
+        "disabled Verso suggestions": count_grep("set_option doc.verso.suggestions false"),
         "flexible linter exceptions": count_grep("set_option linter.flexible", excludes=["scripts", "MathlibTest"]),
         "disabled overlappingInstances linter": count_grep("set_option linter.overlappingInstances", excludes=["scripts", "MathlibTest"]),
         "simp +instances": simp_plus_instances,
