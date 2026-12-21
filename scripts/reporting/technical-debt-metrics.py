@@ -244,8 +244,6 @@ def zulip_report(strong_tech_debt, weak_tech_debt, deprecated_files):
 
 {weak_table}
 
-Counters that are zero at both the current and the reference commit are not shown.
-
 ```spoiler Changed 'Deprecated' lines per file
 {files_table}
 ```
