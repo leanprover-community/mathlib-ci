@@ -131,3 +131,10 @@ def comparable_fields(a: ApiDump, b: ApiDump) -> list[str]:
     """The fields that are at the same version in both dumps, sorted: the only ones to be
     compared."""
     return sorted(f for f, v in a.fields.items() if b.fields.get(f) == v)
+
+
+def meta_names(api: ApiDump) -> set[str]:
+    """The declarations whose `meta` field is `true`. The field's empty value is `false`, so a
+    row without it is not `meta`; neither is a row with any value but `true`. Only meaningful
+    when the header lists `meta` (`"meta" in api.fields`)."""
+    return {name for name, row in api.decls.items() if row.get("meta") is True}

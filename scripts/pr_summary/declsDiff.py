@@ -5,10 +5,12 @@ the `#### Declarations diff` section of mathlib4's PR summary comment.
 
 Depending on the arguments to `dumpReasonableDecls.lean`, each dump can be
 either a directory (`--ref-dir`, `--new-dir`) or a bare `decls.txt`
-(`--ref-decls`, `--new-decls`). Only names are compared so far. When both
-sides have an API dump, `--api-status` reports which fields they share, but
-the rendered section is the same either way. An API dump that cannot be read,
-or that lists no declarations, is an error, as a missing or empty `decls.txt` is.
+(`--ref-decls`, `--new-decls`). Names are always compared. When both sides
+have an API dump at the same version of its `meta` field, the section also
+lists declarations present on both sides whose `meta` marking changed; when
+only the new side records `meta`, it says so instead. `--api-status` reports
+which fields the two API dumps share. An API dump that cannot be read, or that
+lists no declarations, is an error, as a missing or empty `decls.txt` is.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from apiDump import (
     ApiDump,
     ApiDumpError,
     comparable_fields,
+    meta_names,
     read_api,
 )
 
@@ -87,6 +90,23 @@ def compute_diff(ref: set[str], new: set[str]) -> list[tuple[str, str]]:
     return pairs
 
 
+def compute_meta_moves(
+    ref: set[str], new: set[str], ref_meta: set[str], new_meta: set[str]
+) -> list[tuple[str, str]]:
+    """Return declarations present on both sides whose `meta` marking changed.
+
+    The result is a list of `(sign, name)` pairs sorted by `name`, where `sign`
+    is `"+"` for a declaration that became `meta` and `"-"` for one that is no
+    longer `meta`. Added and removed declarations are not reported here; they
+    already appear in the main diff.
+    """
+    common = ref & new
+    pairs: list[tuple[str, str]] = [("+", n) for n in (new_meta - ref_meta) & common]
+    pairs += [("-", n) for n in (ref_meta - new_meta) & common]
+    pairs.sort(key=lambda p: p[1])
+    return pairs
+
+
 def sanitize(name: str) -> str:
     """Strip line-splitting characters from a declaration name before splicing
     into Markdown.
@@ -108,6 +128,8 @@ def render_override(
     diff: list[tuple[str, str]],
     head_sha: str | None,
     with_heading: bool = False,
+    meta_moves: list[tuple[str, str]] | None = None,
+    meta_unavailable: str | None = None,
 ) -> str:
     """Render the Markdown body for the `#### Declarations diff` section.
 
@@ -121,6 +143,11 @@ def render_override(
     is the complete section — `#### Declarations diff (Lean)` heading plus, when
     the body exceeds `DETAILS_LINE_THRESHOLD` newlines, a `<details>` wrap — so a
     consumer (the comment patcher) can splice it into the Lean region verbatim.
+
+    `meta_moves` (from `compute_meta_moves`), when non-empty, adds a count line
+    and a second fenced block of `+meta NAME` / `-meta NAME` rows; when empty, it
+    adds nothing. `meta_unavailable`, a reason from `meta_comparison`, instead
+    adds a note that `meta` changes could not be computed, and why.
     """
     short_sha = head_sha[:7] if head_sha else None
     stamp = (
@@ -135,8 +162,15 @@ def render_override(
         f"* **+{plus}** new declarations",
         f"* **−{minus}** removed declarations",
     ]
+    if meta_moves:
+        into = sum(1 for sign, _ in meta_moves if sign == "+")
+        out = sum(1 for sign, _ in meta_moves if sign == "-")
+        lines.append(f"* **{into}** moved into `meta`, **{out}** moved out of `meta`")
     if plus == 0 and minus == 0:
-        lines += ["", "_No declaration differences._"]
+        if meta_moves:
+            lines += ["", "_No declarations added or removed._"]
+        else:
+            lines += ["", "_No declaration differences._"]
     else:
         total = len(diff)
         lines.append("")
@@ -149,6 +183,23 @@ def render_override(
         for sign, name in diff[:MAX_RENDERED_LINES]:
             lines.append(f"{sign}{sanitize(name)}")
         lines.append("```")
+    if meta_moves:
+        total = len(meta_moves)
+        lines += ["", "Declarations whose `meta` marking changed:", ""]
+        if total > MAX_RENDERED_LINES:
+            lines += [
+                f"_(showing first {MAX_RENDERED_LINES} of {total} lines)_",
+                "",
+            ]
+        lines.append("```diff")
+        for sign, name in meta_moves[:MAX_RENDERED_LINES]:
+            lines.append(f"{sign}meta {sanitize(name)}")
+        lines.append("```")
+    elif meta_unavailable:
+        lines += [
+            "",
+            f"_`meta` changes unavailable: {meta_unavailable}._",
+        ]
     body = "\n".join(lines)
     if not with_heading:
         return body + "\n"
@@ -216,6 +267,24 @@ def api_status(ref: Side, new: Side) -> tuple[str, str]:
     return "absent", f"names only: the {side} side has no {API_FILE}"
 
 
+def meta_comparison(
+    ref: Side, new: Side
+) -> tuple[list[tuple[str, str]] | None, str | None]:
+    """Returns the `meta` moves, or `None` when they cannot be computed, and the reason
+    to give when they are unavailable, or `None` to stay silent. Both API dumps must list
+    `meta` at the same version. When the new side records it and the reference does not
+    (an artifact written before the field existed) or records it at another version, the
+    section says so rather than staying silent. The reason quotes nothing from the dumps."""
+    if new.api is None or "meta" not in new.api.fields:
+        return None, None
+    if ref.api is None or "meta" not in ref.api.fields:
+        return None, "the reference dump does not record `meta`"
+    if "meta" not in comparable_fields(ref.api, new.api):
+        return None, "the reference dump records `meta` at a different version"
+    return compute_meta_moves(ref.names, new.names,
+                              meta_names(ref.api), meta_names(new.api)), None
+
+
 def validate_input(path: Path, flag: str) -> str | None:
     """Return an error string if `path` is missing/empty, or `None` if OK."""
     if not path.is_file():
@@ -248,6 +317,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
                    help="write the raw `+NAME` / `-NAME` lines here")
     p.add_argument("--counts-file", type=Path,
                    help="write the `<plus> <minus>` counts here")
+    p.add_argument("--meta-diff-out", type=Path,
+                   help="write the raw `+meta NAME` / `-meta NAME` lines here")
     p.add_argument("--with-heading", action="store_true",
                    help="emit the `#### Declarations diff` heading and "
                         "`<details>` wrap in the override snippet")
@@ -278,7 +349,7 @@ def main(argv: list[str] | None = None) -> int:
     # version `decls.txt` names are (`KEYS` in `apiDump.py`).
     diff = compute_diff(ref.names, new.names)
 
-    # The API dumps supply the names; their other fields do not change the output yet.
+    meta_moves, meta_unavailable = meta_comparison(ref, new)
     state, message = api_status(ref, new)
     print(f"declsDiff.py: API dump: {state}: {message}", file=sys.stderr)
 
@@ -288,7 +359,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.decls_override is not None:
         args.decls_override.write_text(
             render_override(plus, minus, diff, args.new_sha or None,
-                            with_heading=args.with_heading))
+                            with_heading=args.with_heading,
+                            meta_moves=meta_moves,
+                            meta_unavailable=meta_unavailable))
+    if args.meta_diff_out is not None:
+        args.meta_diff_out.write_text(
+            "".join(f"{sign}meta {name}\n" for sign, name in meta_moves or []))
     if args.diff_out is not None:
         args.diff_out.write_text(
             "".join(f"{sign}{name}\n" for sign, name in diff))

@@ -15,7 +15,10 @@ _REPO = Path(__file__).resolve().parents[2]
 _DUMPER = _REPO / "scripts" / "pr_summary" / "dumpReasonableDecls.lean"
 
 # `api.jsonl` from `dumpReasonableDecls.lean --out-dir` on `Mathlib.Order.Bounds.Basic`, at
-# mathlib4 `079459b1486` (v4.36.0-rc2). Re-record it when the dumper's fields change.
+# mathlib4 `079459b1486` (v4.36.0-rc2). Re-record it when the dumper's fields change. The
+# `meta` field was added by hand, and the edit checked against a real dump: the dumper, run
+# on a replica of the module, marks `meta` only `tacticBddDefault`, the syntax kind of its
+# `bddDefault` macro, with keys in the same order.
 _REAL = Path(__file__).resolve().parent / "data" / "order-bounds-basic"
 
 # A schema-1 header. Keep it at schema 1 when `SCHEMA` goes up: `master` artifacts written
@@ -38,6 +41,7 @@ class TestRealDump:
         assert list(api.modules) == ["Mathlib.Order.Bounds.Basic"]
         assert api.decls["upperBounds_union"] == {
             "n": "upperBounds_union", "k": "thm", "m": "Mathlib.Order.Bounds.Basic"}
+        assert apiDump.meta_names(api) == {"tacticBddDefault"}
 
     def test_lean_and_python_agree(self) -> None:
         """The schema, the field list and the `--out-dir` file names are written in Lean

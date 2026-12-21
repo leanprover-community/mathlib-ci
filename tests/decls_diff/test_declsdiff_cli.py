@@ -87,17 +87,19 @@ class TestCLI:
         assert "merging master" in err
 
 
-def _dump_dir(d: Path, names: list[str], fields: dict[str, int] | None = None) -> Path:
+def _dump_dir(d: Path, names: list[str], fields: dict[str, int] | None = None,
+              meta: frozenset[str] = frozenset()) -> Path:
     """A dump directory as `dumpReasonableDecls.lean --out-dir` writes it: an `api.jsonl`
-    whose header lists `fields`. Without `fields`, one written before the API dump, with
-    `decls.txt` instead."""
+    whose header lists `fields`, with `"meta": true` on the rows named in `meta`. Without
+    `fields`, one written before the API dump, with `decls.txt` instead."""
     d.mkdir(parents=True)
     (d / "imports.json").write_text("{}")
     if fields is None:
         _write(d / "decls.txt", names)
     else:
         rows = [{"schema": 1, "fields": fields}]
-        rows += [{"n": n, "k": "thm", "m": "M"} for n in names]
+        rows += [{"n": n, "k": "thm", "m": "M", **({"meta": True} if n in meta else {})}
+                 for n in names]
         rows += [{"mod": "M"}]
         _write(d / "api.jsonl", [json.dumps(r) for r in rows])
     return d
@@ -226,3 +228,106 @@ class TestDumpDirs:
         with pytest.raises(SystemExit) as e:
             declsDiff.main(args)
         assert e.value.code == 2
+
+
+V1_META = {**V1, "meta": 1}
+
+
+class TestMeta:
+    def _run(self, tmp_path: Path, ref: Path, new: Path) -> tuple[str, str]:
+        out, meta_diff = tmp_path / "out.md", tmp_path / "meta_diff.txt"
+        rc = declsDiff.main([
+            "--ref-dir", str(ref), "--new-dir", str(new),
+            "--decls-override", str(out), "--meta-diff-out", str(meta_diff),
+        ])
+        assert rc == 0
+        return out.read_text(), meta_diff.read_text()
+
+    def test_reports_moves_into_and_out_of_meta(self, tmp_path: Path) -> None:
+        """Only declarations present on both sides are reported as meta moves."""
+        ref = _dump_dir(tmp_path / "ref", ["A", "B", "C"], V1_META, frozenset({"B", "C"}))
+        new = _dump_dir(tmp_path / "new", ["A", "B", "D"], V1_META, frozenset({"A", "D"}))
+        body, meta_diff = self._run(tmp_path, ref, new)
+        # A became meta, B stopped being meta; C (removed) and D (added) are not moves.
+        assert meta_diff == "+meta A\n-meta B\n"
+        assert "**1** moved into `meta`, **1** moved out of `meta`" in body
+        assert "+meta A\n-meta B" in body
+
+    def test_no_meta_declarations(self, tmp_path: Path) -> None:
+        """A dump listing the field with no `meta` rows means no `meta` declarations."""
+        ref = _dump_dir(tmp_path / "ref", ["A"], V1_META)
+        new = _dump_dir(tmp_path / "new", ["A"], V1_META)
+        body, meta_diff = self._run(tmp_path, ref, new)
+        assert "meta" not in body
+        assert "_No declaration differences._" in body
+        assert meta_diff == ""
+
+    def test_meta_moves_without_added_or_removed(self, tmp_path: Path) -> None:
+        """With only meta moves, the body does not claim there are no differences."""
+        ref = _dump_dir(tmp_path / "ref", ["A"], V1_META)
+        new = _dump_dir(tmp_path / "new", ["A"], V1_META, frozenset({"A"}))
+        body, _ = self._run(tmp_path, ref, new)
+        assert "_No declarations added or removed._" in body
+        assert "No declaration differences" not in body
+        assert "**1** moved into `meta`, **0** moved out of `meta`" in body
+        assert "+meta A" in body
+
+    def test_meta_block_is_capped(self, tmp_path: Path) -> None:
+        names = [f"N{i:03}" for i in range(201)]
+        ref = _dump_dir(tmp_path / "ref", names, V1_META)
+        new = _dump_dir(tmp_path / "new", names, V1_META, frozenset(names))
+        body, meta_diff = self._run(tmp_path, ref, new)
+        assert meta_diff.count("+meta ") == 201
+        assert "_(showing first 200 of 201 lines)_" in body
+        assert body.count("+meta ") == 200
+        assert "+meta N199" in body and "+meta N200" not in body
+
+    def test_only_true_is_meta(self, tmp_path: Path) -> None:
+        """`"meta": false`, or any value but `true`, is not `meta`."""
+        ref = _dump_dir(tmp_path / "ref", ["A", "B"], V1_META)
+        new = _dump_dir(tmp_path / "new", [], V1_META)
+        _write(new / "api.jsonl", [json.dumps(r) for r in [
+            {"schema": 1, "fields": V1_META},
+            {"n": "A", "meta": False}, {"n": "B", "meta": "true"}]])
+        _, meta_diff = self._run(tmp_path, ref, new)
+        assert meta_diff == ""
+
+    @pytest.mark.parametrize("ref_fields", [None, V1])
+    def test_reference_without_meta_notes_unavailable(
+        self, tmp_path: Path, ref_fields: dict[str, int] | None
+    ) -> None:
+        """A reference dump that predates the field (or the API dump) is noted, not
+        treated as an error."""
+        ref = _dump_dir(tmp_path / "ref", ["A"], ref_fields)
+        new = _dump_dir(tmp_path / "new", ["A"], V1_META, frozenset({"A"}))
+        body, meta_diff = self._run(tmp_path, ref, new)
+        assert ("_`meta` changes unavailable: the reference dump does not record `meta`._"
+                in body)
+        assert "moved into `meta`" not in body
+        assert meta_diff == ""
+
+    def test_reference_with_other_meta_version_notes_unavailable(
+        self, tmp_path: Path
+    ) -> None:
+        """A reference dump recording `meta` at another version says so."""
+        ref = _dump_dir(tmp_path / "ref", ["A"], {**V1, "meta": 2})
+        new = _dump_dir(tmp_path / "new", ["A"], V1_META, frozenset({"A"}))
+        body, meta_diff = self._run(tmp_path, ref, new)
+        assert ("_`meta` changes unavailable: the reference dump records `meta` at a "
+                "different version._" in body)
+        assert "moved into `meta`" not in body
+        assert meta_diff == ""
+
+    def test_new_side_without_meta_leaves_body_unchanged(self, tmp_path: Path) -> None:
+        """When the new side does not record `meta`, the body has no meta lines at all."""
+        ref = _dump_dir(tmp_path / "ref", ["A"], V1_META, frozenset({"A"}))
+        new = _dump_dir(tmp_path / "new", ["A"], V1)
+        body, _ = self._run(tmp_path, ref, new)
+        assert "meta" not in body
+
+    def test_meta_names_are_sanitized(self, tmp_path: Path) -> None:
+        ref = _dump_dir(tmp_path / "ref", ["a-->b"], V1_META)
+        new = _dump_dir(tmp_path / "new", ["a-->b"], V1_META, frozenset({"a-->b"}))
+        body, _ = self._run(tmp_path, ref, new)
+        assert "+meta a--\\>b" in body
+        assert "-->" not in body

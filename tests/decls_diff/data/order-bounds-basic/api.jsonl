@@ -1,4 +1,4 @@
-{"fields":{"k":1,"m":1,"mod":1,"n":1},"schema":1}
+{"fields":{"k":1,"m":1,"meta":1,"mod":1,"n":1},"schema":1}
 {"k":"thm","m":"Mathlib.Order.Bounds.Basic","n":"BddAbove.dual"}
 {"k":"thm","m":"Mathlib.Order.Bounds.Basic","n":"BddAbove.exists_ge"}
 {"k":"thm","m":"Mathlib.Order.Bounds.Basic","n":"BddAbove.insert"}
@@ -291,7 +291,7 @@
 {"k":"thm","m":"Mathlib.Order.Bounds.Basic","n":"sSup_univ"}
 {"k":"thm","m":"Mathlib.Order.Bounds.Basic","n":"subset_lowerBounds_upperBounds"}
 {"k":"thm","m":"Mathlib.Order.Bounds.Basic","n":"subset_upperBounds_lowerBounds"}
-{"k":"def","m":"Mathlib.Order.Bounds.Basic","n":"tacticBddDefault"}
+{"k":"def","m":"Mathlib.Order.Bounds.Basic","meta":true,"n":"tacticBddDefault"}
 {"k":"thm","m":"Mathlib.Order.Bounds.Basic","n":"top_mem_upperBounds"}
 {"k":"thm","m":"Mathlib.Order.Bounds.Basic","n":"union_lowerBounds_subset_lowerBounds_inter"}
 {"k":"thm","m":"Mathlib.Order.Bounds.Basic","n":"union_upperBounds_subset_upperBounds_inter"}

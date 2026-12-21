@@ -39,7 +39,8 @@ If no output flag is given, defaults to `--out reasonable_decls.txt`.
 
 ## The API dump
 
-The first line is a header such as `{"fields":{"k":1,"m":1,"mod":1,"n":1},"schema":1}`.
+The first line is a header such as
+`{"fields":{"k":1,"m":1,"meta":1,"mod":1,"n":1},"schema":1}`.
 
 * `schema` is the version of the format as a whole: the header, the
   two kinds of row, and the keys `n` and `mod` that identify them.
@@ -76,6 +77,7 @@ Declaration rows, sorted by name:
 | `n` | 1 | — | declaration name, exactly as written by `--out` |
 | `k` | 1 | — | kind: `thm` / `def` / `ax` / `ind` / `ctor` / `rec` / `opaq` / `quot` |
 | `m` | 1 | — | defining module |
+| `meta` | 1 | `false` | `true` iff the declaration is marked `meta` (`Lean.isMarkedMeta`) |
 
 Module rows, sorted by name:
 
@@ -250,7 +252,7 @@ private def writeDeclsDump (decls : Array ReasonableDecl) (outFile : System.File
 def apiSchema : Nat := 1
 
 /-- Every key the API dump's rows use, with its version; see *The API dump*. -/
-def apiFields : List (String × Nat) := [("n", 1), ("k", 1), ("m", 1), ("mod", 1)]
+def apiFields : List (String × Nat) := [("n", 1), ("k", 1), ("m", 1), ("meta", 1), ("mod", 1)]
 
 /-- The names used in the `k` field. -/
 def declKind : ConstantInfo → String
@@ -270,8 +272,10 @@ private def writeApiDump (env : Environment) (roots : Array Name)
     h.putStrLn header.compress
     for d in decls do
       let m := (sourceModule? env d.name).getD .anonymous
-      h.putStrLn (Json.mkObj [("n", toJson d.str), ("k", toJson (declKind d.info)),
-        ("m", toJson m.toString)]).compress
+      -- `meta` is left out when `false`, its empty value: few declarations are `meta`.
+      let metaField := if isMarkedMeta env d.name then [("meta", toJson true)] else []
+      h.putStrLn (Json.mkObj ([("n", toJson d.str), ("k", toJson (declKind d.info)),
+        ("m", toJson m.toString)] ++ metaField)).compress
     for m in mods do
       h.putStrLn (Json.mkObj [("mod", toJson m)]).compress
   return (decls.size, mods.size)

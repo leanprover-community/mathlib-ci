@@ -10,7 +10,8 @@ author: 'Damiano Testa'
 # `dumpReasonableDecls.lean --out-dir` and uploaded as a whole, or as the separate files
 # callers passed before dump directories existed. A directory holds the API dump
 # `api.jsonl`, or `decls.txt` if it was written before the API dump; `declsDiff.py`
-# takes the names from whichever is there, so the rendered section is the same.
+# takes the names from whichever is there. When both sides' `api.jsonl` record the
+# `meta` field, the section also lists declarations moving into or out of `meta`.
 inputs:
   reference-dir:
     description: 'Dump directory of the reference commit: `api.jsonl` (or `decls.txt`, if it predates the API dump) and `imports.json`. Replaces `reference-decls-file` and `reference-imports-file`.'
@@ -52,6 +53,9 @@ outputs:
   diff-file:
     description: 'Path to the raw `+NAME` / `-NAME` diff file.'
     value: ${{ steps.run.outputs.diff-file }}
+  meta-diff-file:
+    description: 'Path to the raw `+meta NAME` / `-meta NAME` file: declarations on both sides whose `meta` marking changed. Empty when there are none, or when the two API dumps do not record `meta` at the same version.'
+    value: ${{ steps.run.outputs.meta-diff-file }}
   base-json:
     description: 'Path to the `imports.json` file for the reference commit.'
     value: ${{ steps.run.outputs.base-json }}
@@ -121,6 +125,7 @@ runs:
         STAGE="$(mktemp -d "${RUNNER_TEMP:-/tmp}/decls-diff.XXXXXX")"
         DECLS_OVERRIDE="$STAGE/decls_override.md"
         DIFF_FILE="$STAGE/decls_diff.txt"
+        META_DIFF_FILE="$STAGE/meta_diff.txt"
         COUNTS="$STAGE/decls_counts.txt"
         API_STATUS="$STAGE/api_status.txt"
 
@@ -135,6 +140,7 @@ runs:
           --new-sha        "$IN_NEW_SHA" \
           --decls-override "$DECLS_OVERRIDE" \
           --diff-out       "$DIFF_FILE" \
+          --meta-diff-out  "$META_DIFF_FILE" \
           --counts-file    "$COUNTS" \
           --api-status     "$API_STATUS" \
           "${HEADING_ARG[@]}"
@@ -152,6 +158,7 @@ runs:
         {
           echo "decls-override-file=$DECLS_OVERRIDE"
           echo "diff-file=$DIFF_FILE"
+          echo "meta-diff-file=$META_DIFF_FILE"
           echo "plus-count=$PLUS"
           echo "minus-count=$MINUS"
           echo "base-json=$REF_JSON"
