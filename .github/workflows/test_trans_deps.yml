@@ -1,19 +1,20 @@
 name: Test transitive-import counting
 
-# Runs the unit-test suite for `scripts/pr_summary/count-trans-deps.py` on every
-# push / PR that touches its source or its tests.
+# Test transitive import counts and the PR summary's import table.
 
 on:
   push:
     branches: [master]
     paths:
       - scripts/pr_summary/count-trans-deps.py
+      - scripts/pr_summary/import_trans_difference.sh
       - tests/trans_deps/**
       - .github/workflows/test_trans_deps.yml
       - pytest.ini
   pull_request:
     paths:
       - scripts/pr_summary/count-trans-deps.py
+      - scripts/pr_summary/import_trans_difference.sh
       - tests/trans_deps/**
       - .github/workflows/test_trans_deps.yml
       - pytest.ini
