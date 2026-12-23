@@ -13,7 +13,7 @@ The optional flag `<opt all>` must either be `all` or not be passed.
 Without `all`, the script only displays the difference if the output does not exceed 200 lines.
 
 If the commits are not provided, then the script uses the current commit as `commit1` and
-the merge base with the base branch (`PR_BASE_REF`, default `master`) as `commit2`.
+the merge base with `origin/$PR_BASE_REF` (or local `master` if unset) as `commit2`.
 
 The output is of the form
 
@@ -36,7 +36,11 @@ fi
 
 commit1="${1:-"$(git rev-parse HEAD)"}"
 
-commit2="${2:-"$(git merge-base "${PR_BASE_REF:-master}" "${commit1}")"}"
+base=master
+if [[ -n "${PR_BASE_REF:-}" ]]; then
+  base="refs/remotes/origin/${PR_BASE_REF}"
+fi
+commit2="${2:-"$(git merge-base "${base}" "${commit1}")"}"
 
 #printf 'commit1: %s\ncommit2: %s\n' "$commit1" "$commit2"
 
