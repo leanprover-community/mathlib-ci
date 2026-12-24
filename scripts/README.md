@@ -8,6 +8,7 @@ Layout:
 - `scripts/maintainer/`: maintainer merge/delegate and PR-testing helper scripts.
 - `scripts/zulip/`: Zulip integration scripts.
 - `scripts/verification/`: commit verification scripts.
+- `scripts/module_sandbox/`: the per-module sandbox of mathlib4's build job.
 
 ## `pr_summary/`
 - `declarations_diff.sh`
@@ -115,6 +116,19 @@ Layout:
   displaying human-readable output.
 - `verify_commits_summary.sh` generates a markdown PR comment from `verify_commits.sh` JSON output.
   Used by CI to post verification summaries on pull requests.
+
+## `module_sandbox/`
+
+These scripts run each `lean` process of a mathlib4 CI build in its own sandbox. Code that
+runs while a module elaborates can then change the build outputs of that module only.
+- `make-sysroot.sh` creates a Lean sysroot for Lake whose `bin/lean` is `lean-shim.py`.
+- `lean-shim.py` runs the real `lean` under `landrun` with one writable scratch directory,
+  then copies the outputs of the module to the paths that Lake asked for.
+- `run-probe.sh` builds the Lake project `probe/`, in which one module tries to change the
+  outputs of another. It fails unless the sandbox denies every attempt.
+
+The sandbox confines file access. It does not confine signals: `lean` can send a signal to
+another process of the same user.
 
 ## Usage Notes
 - In workflows, scripts are typically run from a checkout path like `ci-tools/`.

@@ -1,0 +1,34 @@
+name: Test the module sandbox
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - scripts/module_sandbox/**
+      - .github/workflows/test_module_sandbox.yml
+  pull_request:
+    paths:
+      - scripts/module_sandbox/**
+      - .github/workflows/test_module_sandbox.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: install landrun and Lean
+        run: |
+          # The version of the mathlib4 runner image.
+          GOBIN="$HOME/.local/bin" go install github.com/zouuup/landrun/cmd/landrun@v0.1.15
+          curl -sSfL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.38.0-rc2
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: run the probe
+        run: |
+          mkdir work
+          chmod -R a-w scripts # as the `get-mathlib-ci` action of mathlib4 does
+          scripts/module_sandbox/make-sysroot.sh "$(lean --print-prefix)" sysroot work
+          scripts/module_sandbox/run-probe.sh sysroot work/probe
