@@ -11,6 +11,8 @@ here="$(dirname "$(readlink -f "$0")")"
 sysroot="$(readlink -f "$1")"
 rm -rf -- "$2"
 cp -R "$here/probe" "$2"
+# The `get-mathlib-ci` action of mathlib4 makes the source of this copy read-only.
+chmod -R u+w "$2"
 cd "$2"
 
 echo "== Without the sandbox, every attempt of Attacker succeeds"

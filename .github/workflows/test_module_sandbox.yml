@@ -29,5 +29,6 @@ jobs:
       - name: run the probe
         run: |
           mkdir work
+          chmod -R a-w scripts # as the `get-mathlib-ci` action of mathlib4 does
           scripts/module_sandbox/make-sysroot.sh "$(lean --print-prefix)" sysroot work
           scripts/module_sandbox/run-probe.sh sysroot work/probe
