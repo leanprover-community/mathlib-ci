@@ -1,43 +1,41 @@
 #!/usr/bin/env bash
-# Create a Lean sysroot whose `bin/lean` is `lean-shim.py`.
+# Create a Lean sysroot whose `bin/lean` is `lean-shim.py`. Lake uses it with the environment
+#   LAKE_OVERRIDE_LEAN=true LEAN=SYSROOT/bin/lean
 #
-# Usage: make-sysroot.sh REAL_SYSROOT SHIM_SYSROOT
+# Usage: make-sysroot.sh REAL_SYSROOT SYSROOT PACKAGE_DIR LIBRARY...
 #
-# All other entries are symbolic links to the real sysroot. To make Lake use the shim
-# sysroot, set:
-#   LAKE_OVERRIDE_LEAN=true
-#   LEAN=SHIM_SYSROOT/bin/lean
-#
-# The script copies the `landrun` binary to `bin/sandbox-landrun`. The shim runs that
-# copy, so the build step's own sandbox needs execute access to the shim sysroot only.
-# Set LANDRUN to use a binary other than the `landrun` on the PATH.
-#
-# `leanir` is not confined by the shim, so the shim sysroot replaces it with a command
-# that fails. Lake runs `leanir` only when `compiler.postponeCompile` is set.
+# `lean` can read the system, the toolchain, the build outputs of PACKAGE_DIR, the sources of
+# each LIBRARY, and the files in the JSON list `Cache/unkeyed-inputs.json` of PACKAGE_DIR. In a
+# package without that list, `lean` can read all of PACKAGE_DIR.
 set -euo pipefail
 
-real="$(readlink -f "${1:?usage: make-sysroot.sh REAL_SYSROOT SHIM_SYSROOT}")"
-shim="${2:?usage: make-sysroot.sh REAL_SYSROOT SHIM_SYSROOT}"
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+here="$(dirname "$(readlink -f "$0")")"
+real="$(readlink -f "$1")"
+sysroot="$(readlink -m "$2")"
+package="$(readlink -f "$3")"
+shift 3
 
-test -x "$real/bin/lean"
-mkdir -p "$shim/bin"
-shim="$(readlink -f "$shim")"
+rm -rf -- "$sysroot"
+mkdir -p "$sysroot"
+ln -s "$real"/* "$sysroot"
+ln -s "$real" "$sysroot/real-sysroot"
+rm "$sysroot/bin"
+mkdir "$sysroot/bin"
+ln -s "$real"/bin/* "$sysroot/bin"
+rm "$sysroot/bin/lean"
+cp "$here/lean-shim.py" "$sysroot/bin/lean"
+# Lake runs `leanir` only with the option `compiler.postponeCompile`. The shim does not confine
+# it, so it must fail.
+ln -sf /usr/bin/false "$sysroot/bin/leanir"
+# The sandbox of the build job gives no access to the directory of the installed `landrun`.
+cp "$(command -v landrun)" "$sysroot/bin/landrun"
 
-for entry in "$real"/*; do
-  name="$(basename "$entry")"
-  [ "$name" = bin ] || ln -sfn "$entry" "$shim/$name"
-done
-for entry in "$real"/bin/*; do
-  name="$(basename "$entry")"
-  case "$name" in
-    lean|leanir) ;;
-    *) ln -sfn "$entry" "$shim/bin/$name" ;;
-  esac
-done
-ln -sfn "$real" "$shim/real-sysroot"
-install -m 0755 "$here/lean-shim.py" "$shim/bin/lean"
-install -m 0755 "$(command -v "${LANDRUN:-landrun}")" "$shim/bin/sandbox-landrun"
-printf '#!/bin/sh\necho "module-sandbox: leanir is not confined; refusing to run it" >&2\nexit 96\n' > "$shim/bin/leanir"
-chmod 0755 "$shim/bin/leanir"
-echo "$shim"
+inputs="$package/Cache/unkeyed-inputs.json"
+{
+  printf '%s\n' /usr /etc/timezone "$real" "$sysroot"
+  if [ -e "$inputs" ]; then
+    { printf '%s\n' .lake "$@" "${@/%/.lean}"; jq -r '.[]' "$inputs"; } | sed "s|^|$package/|"
+  else
+    echo "$package"
+  fi
+} > "$sysroot/read-paths"

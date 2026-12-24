@@ -121,21 +121,14 @@ Layout:
 
 These scripts run each `lean` process of a mathlib4 CI build in its own sandbox. Code that
 runs while a module elaborates can then change the build outputs of that module only.
-- `lean-shim.py` takes the place of `lean`. It runs the real `lean` under `landrun` with one
-  writable scratch directory, then copies the module's outputs to the paths Lake asked for.
-- `make-sysroot.sh` creates a Lean sysroot whose `bin/lean` is the shim. Lake uses it when
-  `LAKE_OVERRIDE_LEAN=true` and `LEAN` points at that `bin/lean`.
-- `read-paths.py` prints the paths `lean` can read: the toolchain, the build outputs, the
-  library sources, and the paths in the checkout's `Cache/unkeyed-inputs.json`. A checkout
-  without that file is readable as a whole.
-- `run-probe.sh` builds the small Lake project in `probe/`, in which one module tries to
-  change the outputs of another. It fails unless the sandbox denies every attempt.
+- `make-sysroot.sh` creates a Lean sysroot for Lake whose `bin/lean` is `lean-shim.py`.
+- `lean-shim.py` runs the real `lean` under `landrun` with one writable scratch directory,
+  then copies the outputs of the module to the paths that Lake asked for.
+- `run-probe.sh` builds the Lake project `probe/`, in which one module tries to change the
+  outputs of another. It fails unless the sandbox denies every attempt.
 
-The sandbox confines file access. It does not confine signals: the `lean` process of a
-module can send a signal to another process of the same user. `run-probe.sh` records that
-in the log and does not check it.
-
-Tested by `tests/module_sandbox/` with a fake `landrun` and a fake `lean`.
+The sandbox confines file access. It does not confine signals: `lean` can send a signal to
+another process of the same user.
 
 ## Usage Notes
 - In workflows, scripts are typically run from a checkout path like `ci-tools/`.

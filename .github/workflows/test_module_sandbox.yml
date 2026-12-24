@@ -1,23 +1,15 @@
-name: Test the module sandbox scripts
-
-# Runs the test suite for `scripts/module_sandbox/` on every push / PR that touches
-# its source or its tests. The suite uses a fake `landrun` and a fake `lean`. The
-# real sandbox is checked by `run-probe.sh` in mathlib4's build job.
+name: Test the module sandbox
 
 on:
   push:
     branches: [master]
     paths:
       - scripts/module_sandbox/**
-      - tests/module_sandbox/**
       - .github/workflows/test_module_sandbox.yml
-      - pytest.ini
   pull_request:
     paths:
       - scripts/module_sandbox/**
-      - tests/module_sandbox/**
       - .github/workflows/test_module_sandbox.yml
-      - pytest.ini
 
 permissions:
   contents: read
@@ -27,8 +19,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
-        with:
-          python-version: '3.x'
-      - run: python3 -m pip install --upgrade pip pytest
-      - run: python3 -m pytest tests/module_sandbox -v
+      - name: install landrun and Lean
+        run: |
+          # The version of the mathlib4 runner image.
+          GOBIN="$HOME/.local/bin" go install github.com/zouuup/landrun/cmd/landrun@v0.1.15
+          curl -sSfL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.38.0-rc2
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: run the probe
+        run: |
+          mkdir work
+          scripts/module_sandbox/make-sysroot.sh "$(lean --print-prefix)" sysroot work
+          scripts/module_sandbox/run-probe.sh sysroot work/probe
