@@ -125,6 +125,7 @@ def count_tech_debt():
     }
 
     weak_tech_debt = {
+        "disabled Verso suggestions": count_grep("set_option doc.verso.suggestions false"),
         "flexible linter exceptions": count_grep("set_option linter.flexible", excludes=["scripts", "MathlibTest"]),
         "disabled overlappingInstances linter": count_grep("set_option linter.overlappingInstances", excludes=["scripts", "MathlibTest"]),
         "simp +instances": simp_plus_instances,

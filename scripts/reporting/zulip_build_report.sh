@@ -1,5 +1,31 @@
 #!/bin/bash
-shopt -s extglob
+
+# Summarise the messages in a `lake build` log as a Zulip message.
+#
+# Usage: zulip_build_report.sh <lake build output file>
+#
+# The Zulip message is written to stdout in the `GITHUB_OUTPUT` format, as the `zulip-message`
+# output; if `GITHUB_STEP_SUMMARY` is set, a full report listing every message with all of its
+# locations is written there as well.
+#
+# Environment variables:
+# * `TARGET_REPO`/`TARGET_SHA` (default: `REPO`/`SHA`, then `GITHUB_REPOSITORY`/`GITHUB_SHA`):
+#   the repository and commit that was built; the location links point here.
+# * `WORKFLOW_REPO`/`WORKFLOW_RUN_ID` (default: as above): the workflow run to link to.
+# * `WORKFLOW` (default: `GITHUB_WORKFLOW`): the workflow name used in the message header.
+# * `SUCCESS`: `true` if the build succeeded.
+# * `DESCRIPTION`: an optional line of Markdown, printed after the header, explaining what was run.
+# * `INFO`: set to `true` to also report info messages (panics are always reported).
+# * `LOCATIONS_MAX_COUNT` (default `0`): in the Zulip message, messages occurring at most this
+#   many times list their locations, linked to the source. `0` disables the location column.
+# * `MAX_ROWS` (default `0`): the maximum number of rows per table in the Zulip message;
+#   `0` means no limit. Zulip messages are limited to 10000 characters.
+# * `BY_LINTER`: set to `true` to break the warning and info counts down by linter, and to report
+#   docstring warnings separately, by file.
+# * `LOCATIONS`: set to `true` to list every message with its location in the Zulip message, instead
+#   of counting identical messages. This replaces `LOCATIONS_MAX_COUNT` and `MAX_ROWS`: rows are
+#   dropped only when the message would exceed `MAX_MESSAGE_LENGTH`.
+# * `MAX_MESSAGE_LENGTH` (default `10000`): the length limit used with `LOCATIONS`.
 
 lean_outfile=$1
 target_repo=${TARGET_REPO:-${REPO:-${GITHUB_REPOSITORY}}}
@@ -8,12 +34,15 @@ workflow_repo=${WORKFLOW_REPO:-${REPO:-${GITHUB_REPOSITORY}}}
 workflow_run_id=${WORKFLOW_RUN_ID:-${RUN_ID:-${GITHUB_RUN_ID}}}
 workflow_name=${WORKFLOW:-${GITHUB_WORKFLOW}}
 info=${INFO:-false}
-# Opt-in: list every message with its location, instead of counting identical messages.
-locations=${LOCATIONS:-false}
-# Zulip truncates messages longer than this many characters.
-max_message_length=${MAX_MESSAGE_LENGTH:-10000}
-# Opt-in: break the counts down by linter, and report docstring warnings separately, by file.
+description=${DESCRIPTION:-}
+locations_max_count=${LOCATIONS_MAX_COUNT:-0}
+max_rows=${MAX_ROWS:-0}
 by_linter=${BY_LINTER:-false}
+locations=${LOCATIONS:-false}
+max_message_length=${MAX_MESSAGE_LENGTH:-10000}
+
+run_url="https://github.com/${workflow_repo}/actions/runs/${workflow_run_id}"
+blob_url="https://github.com/${target_repo}/blob/${target_sha}/"
 
 # Skip the lines about build progress.
 filtered_out=$(grep -v '^✔' "${lean_outfile}" | grep -v '^trace: ')
@@ -42,22 +71,15 @@ if [ "${by_linter}" == "true" ]; then
   info_linters=$(linter_counts info)
 fi
 
-delimiter=$(cat /proc/sys/kernel/random/uuid)
-echo "zulip-message<<${delimiter}"
-
 # Categorize the output.
 counts=()
 # Panics are reported as an info message.
 # They should be very prominent when debugging, so treat them differently.
 if panic_lines=$(grep '^info: .*PANIC at ' <<<"${filtered_out}"); then
-  # shellcheck disable=SC2001 # The sed version is (hours!) faster than native Bash string manipulation.
-  panic_descriptions=$(sed 's/^info: [^:]*:[0-9]*:[0-9]*: //' <<<"${panic_lines}")
   counts+=( "$(printf 'Panics: %d' "$(wc -l <<<"${panic_lines}")")" )
   echo "$(wc -l <<<"${panic_lines}") lines of panic" >&2
 fi
 if error_lines=$(grep '^error: ' <<<"${filtered_out}"); then
-  # shellcheck disable=SC2001 # The sed version is (hours!) faster than native Bash string manipulation.
-  error_descriptions=$(sed 's/^error: [^:]*:[0-9]*:[0-9]*: //' <<<"${error_lines}")
   counts+=( "$(printf 'Errors: %d' "$(wc -l <<<"${error_lines}")")" )
   echo "$(wc -l <<<"${error_lines}") lines of errors" >&2
 fi
@@ -65,8 +87,6 @@ if [ -n "${docstring_lines}" ]; then
   counts+=( "Docstring warnings: $(wc -l <<<"${docstring_lines}") in $(wc -l <<<"${docstring_files}") files" )
 fi
 if warning_lines=$(grep '^warning: ' <<<"${filtered_out}"); then
-  # shellcheck disable=SC2001 # The sed version is (hours!) faster than native Bash string manipulation.
-  warning_descriptions=$(sed 's/^warning: [^:]*:[0-9]*:[0-9]*: //' <<<"${warning_lines}")
   warning_count="$(printf 'Warnings: %d' "$(wc -l <<<"${warning_lines}")")${warning_linters:+$'\n'${warning_linters}}"
   if [ "${locations}" != "true" ]; then
     counts+=( "${warning_count}" )
@@ -74,8 +94,6 @@ if warning_lines=$(grep '^warning: ' <<<"${filtered_out}"); then
   echo "$(wc -l <<<"${warning_lines}") lines of warnings" >&2
 fi
 if info_lines=$(grep '^info: ' <<<"${filtered_out}" | grep -v 'PANIC at '); then
-  # shellcheck disable=SC2001 # The sed version is (hours!) faster than native Bash string manipulation.
-  info_descriptions=$(sed 's/^info: [^:]*:[0-9]*:[0-9]*: //' <<<"${info_lines}")
   counts+=( "$(printf 'Info messages: %d' "$(wc -l <<<"${info_lines}")")${info_linters:+$'\n'${info_linters}}" )
   echo "$(wc -l <<<"${info_lines}") lines of info" >&2
 fi
@@ -84,19 +102,46 @@ if [ -n "${warning_count}" ] && [ "${locations}" == "true" ]; then
   counts+=( "${warning_count}" )
 fi
 
-if [ "true" == "${SUCCESS}" ]; then
-  icon="✅"
-  ended="succeeded"
-else
-  icon="❌"
-  ended="failed"
-fi
+# Print a Markdown table of the message lines in $1 (`severity: file:line:col: message`) under
+# the column heading $2, one row per distinct message, most frequent first.
+# Messages occurring at most $3 times list their locations; $4 caps the rows (0 = no limit).
+table() {
+  local lines=$1 heading=$2 loc_max=$3 max_rows=$4 rows total
+  # shellcheck disable=SC2001 # The sed version is (hours!) faster than native Bash string manipulation.
+  rows=$(sed -E 's/^[a-z]*: ([^:]*):([0-9]+):[0-9]+: (.*)$/\3\t\1:\2/' <<<"${lines}" |
+    sort -t $'\t' -k1,1 |
+    awk -F '\t' -v loc_max="${loc_max}" -v base="${blob_url}" '
+      # The input is sorted by message, so equal messages are contiguous.
+      function flush() { if (n) printf "%7d\t%s\t%s\n", n, msg, (n <= loc_max ? locs : "") }
+      $1 != msg || NR == 1 { flush(); msg = $1; n = 0; locs = "" }
+      {
+        n++
+        if (n <= loc_max && $2 != "") {
+          split($2, pos, ":")
+          locs = locs (locs == "" ? "" : ", ") "[" $2 "](" base pos[1] "#L" pos[2] ")"
+        }
+      }
+      END { flush() }' |
+    sort -t $'\t' -k1,1nr -k2,2r)
+  total=$(wc -l <<<"${rows}")
+  if (( max_rows > 0 && total > max_rows )); then
+    rows=$(head -n "${max_rows}" <<<"${rows}")
+    rows+=$'\n\t'"… and $(( total - max_rows )) more distinct messages: see the [full report](${run_url})"
+  fi
+  if (( loc_max > 0 )); then
+    printf '| | %s | Location |\n| ---: | --- | --- |\n' "${heading}"
+    awk -F '\t' '{ printf "| %s | %s | %s |\n", $1, $2, $3 }' <<<"${rows}"
+  else
+    printf '| | %s |\n| ---: | --- |\n' "${heading}"
+    awk -F '\t' '{ printf "| %s | %s |\n", $1, $2 }' <<<"${rows}"
+  fi
+}
 
 # With locations, the tables can outgrow a Zulip message, and Zulip would cut it off mid-table.
 # Instead, drop the table rows that do not fit and say how many there were.
 fit_message() {
   if [ "${locations}" != "true" ]; then cat; return; fi
-  LC_ALL=C awk -v max="${max_message_length}" -v run="https://github.com/${workflow_repo}/actions/runs/${workflow_run_id}" '
+  LC_ALL=C awk -v max="${max_message_length}" -v run="${run_url}" '
     # Keep room for what is printed after the cut. Bytes are at least as many as characters.
     BEGIN { max -= 200 + 2 * length(run) }
     !cut && used + length($0) + 1 <= max {
@@ -144,72 +189,79 @@ occurrences() {
   echo
 }
 
-{
-if (( ${#counts[@]} == 0 )); then
-  echo "${icon} ${workflow_name} run on [${target_repo}](https://github.com/${target_repo}) (commit [${target_sha}](https://github.com/${target_repo}/commit/${target_sha})) [${ended} without messages](https://github.com/${workflow_repo}/actions/runs/${workflow_run_id})."
-else
-  echo "${icon} ${workflow_name} run on [${target_repo}](https://github.com/${target_repo}) (commit [${target_sha}](https://github.com/${target_repo}/commit/${target_sha})) [${ended} with messages](https://github.com/${workflow_repo}/actions/runs/${workflow_run_id}):"
-  printf '\n* %s' "${counts[@]}"
-  printf '\n\n'
-fi
-
-if [ -n "${panic_lines}" ] && [ "${locations}" == "true" ]; then
-  occurrences "Panics" "${panic_lines}"
-elif [ -n "${panic_lines}" ]; then
-  echo "\`\`\`spoiler Panic counts"
-  echo "| | Panic description |"
-  echo "| ---: | --- |"
-  sort <<<"${panic_descriptions}" | uniq -c | sort -bgr | sed 's/^\( *[0-9][0-9]*\) \(.*\)$/| \1 | \2 |/'
-  echo "\`\`\`"
-  echo
-fi
-
-if [ -n "${error_lines}" ] && [ "${locations}" == "true" ]; then
-  occurrences "Errors" "${error_lines}"
-elif [ -n "${error_lines}" ]; then
-  echo "\`\`\`spoiler Error counts"
-  echo "| | Error description |"
-  echo "| ---: | --- |"
-  sort <<<"${error_descriptions}" | uniq -c | sort -bgr | sed 's/^\( *[0-9][0-9]*\) \(.*\)$/| \1 | \2 |/'
-  echo "\`\`\`"
-  echo
-fi
-
-if [ -n "${docstring_lines}" ]; then
+# Print the ten files with the most docstring warnings.
+docstring_table() {
   echo "\`\`\`spoiler Docstring warnings by file"
   echo "| | File |"
   echo "| ---: | --- |"
-  awk -v run="https://github.com/${workflow_repo}/actions/runs/${workflow_run_id}" '
+  awk -v run="${run_url}" '
     NR <= 10 { print "| " $1 " | `" $2 "` |" }
     END { if (NR > 10) print "| … | " NR - 10 " more files; see the [workflow run](" run ") |" }' <<<"${docstring_files}"
   echo "\`\`\`"
   echo
+}
+
+if [ "true" == "${SUCCESS}" ]; then
+  icon="✅"
+  ended="succeeded"
+else
+  icon="❌"
+  ended="failed"
 fi
 
-# With locations, the warnings come last: they are usually the largest table, so `fit_message` cuts them first.
-if [ -n "${warning_lines}" ] && [ "${locations}" != "true" ]; then
-  echo "\`\`\`spoiler Warning counts"
-  echo "| | Warning description |"
-  echo "| ---: | --- |"
-  sort <<<"${warning_descriptions}" | uniq -c | sort -bgr | sed 's/^\( *[0-9][0-9]*\) \(.*\)$/| \1 | \2 |/'
-  echo "\`\`\`"
-  echo
-fi
+# Write the report, with locations for messages occurring at most $1 times and at most $2 rows
+# per table. If $3 is `true`, this is the full report, which `LOCATIONS` does not affect and which
+# lists the docstring warnings like all other messages.
+report() {
+  local loc_max=$1 max_rows=$2 full=${3:-false}
+  local header="${icon} ${workflow_name} run on [${target_repo}](https://github.com/${target_repo}) (commit [${target_sha}](https://github.com/${target_repo}/commit/${target_sha}))"
+  if (( ${#counts[@]} == 0 )); then
+    echo "${header} [${ended} without messages](${run_url})."
+    [ -z "${description}" ] || printf '%s\n' "${description}"
+  else
+    echo "${header} [${ended} with messages](${run_url}):"
+    [ -z "${description}" ] || printf '%s\n' "${description}"
+    printf '\n* %s' "${counts[@]}"
+    printf '\n\n'
+  fi
 
-if [ -n "${info_lines}" ] && [ "${info}" != "false" ] && [ "${locations}" == "true" ]; then
-  occurrences "Info messages" "${info_lines}"
-elif [ -n "${info_lines}" ] && [ "${info}" != "false" ]; then
-  echo "\`\`\`spoiler Info message counts"
-  echo "| | Info message |"
-  echo "| ---: | --- |"
-  sort <<<"${info_descriptions}" | uniq -c | sort -bgr | sed 's/^\( *[0-9][0-9]*\) \(.*\)$/| \1 | \2 |/'
-  echo "\`\`\`"
-  echo
-fi
+  # $1: message lines, $2: spoiler title, $3: column heading
+  section() {
+    [ -n "$1" ] || return 0
+    echo "\`\`\`spoiler $2"
+    table "$1" "$3" "${loc_max}" "${max_rows}"
+    echo "\`\`\`"
+    echo
+  }
+  if [ "${locations}" == "true" ] && [ "${full}" != "true" ]; then
+    [ -z "${panic_lines}" ] || occurrences "Panics" "${panic_lines}"
+    [ -z "${error_lines}" ] || occurrences "Errors" "${error_lines}"
+    [ -z "${docstring_lines}" ] || docstring_table
+    [ -z "${info_lines}" ] || [ "${info}" == "false" ] || occurrences "Info messages" "${info_lines}"
+    # The warnings come last: they are usually the largest table, so `fit_message` cuts them first.
+    [ -z "${warning_lines}" ] || occurrences "Warnings" "${warning_lines}"
+    return
+  fi
+  section "${panic_lines}" "Panic counts" "Panic description"
+  section "${error_lines}" "Error counts" "Error description"
+  if [ "${full}" == "true" ]; then
+    section "${docstring_lines}" "Docstring warning counts" "Docstring warning description"
+  elif [ -n "${docstring_lines}" ]; then
+    docstring_table
+  fi
+  section "${warning_lines}" "Warning counts" "Warning description"
+  [ "${info}" == "false" ] || section "${info_lines}" "Info message counts" "Info message"
+}
 
-if [ -n "${warning_lines}" ] && [ "${locations}" == "true" ]; then
-  occurrences "Warnings" "${warning_lines}"
-fi
-} | fit_message
+delimiter=$(cat /proc/sys/kernel/random/uuid)
+echo "zulip-message<<${delimiter}"
+report "${locations_max_count}" "${max_rows}" | fit_message
+echo "${delimiter}"
 
-echo "${delimiter}" >> "$GITHUB_OUTPUT"
+if [ -n "${GITHUB_STEP_SUMMARY}" ]; then
+  # The `spoiler` blocks are Zulip syntax; GitHub renders `<details>` instead.
+  # shellcheck disable=SC2016 # The backticks are literal Markdown.
+  report 1000000000 0 true |
+    sed -E 's/^```spoiler (.*)$/<details><summary>\1<\/summary>\n/; s/^```$/\n<\/details>/' \
+    >> "${GITHUB_STEP_SUMMARY}"
+fi

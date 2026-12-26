@@ -57,12 +57,16 @@ getTransImports () {
     tr -d ' "{}:'
 }
 
+# The import counts go to a temporary directory, outside the repository.
+workDir="$(mktemp -d)"
+trap 'rm -rf "${workDir}"' EXIT
+
 git switch --detach "${commit1}"
-getTransImports > transImports1.txt
+getTransImports > "${workDir}/transImports1.txt"
 git switch --detach "${currCommit}"
 
 git switch --detach "${commit2}"
-getTransImports - > transImports2.txt
+getTransImports - > "${workDir}/transImports2.txt"
 git switch --detach "${currCommit}"
 
 printf '\n\n<details><summary>Import changes for all files</summary>\n\n%s\n\n</details>\n' "$(
@@ -102,5 +106,5 @@ printf '\n\n<details><summary>Import changes for all files</summary>\n\n%s\n\n</
         else { printf("|<details><summary>%s files</summary>%s</details>|%s|\n", nums[x], sorted, x) }
       }
     }
-  }' transImports*.txt | sort -t'|' -n -k3
+  }' "${workDir}"/transImports*.txt | sort -t'|' -n -k3
   ))"
